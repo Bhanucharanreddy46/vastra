@@ -1,6 +1,0 @@
-{
-  "summary":  "Implementation plan for Vastra luxury mandatory login gate (Google Sign-In and Email), dedicated patron profile dashboard (/profile.html) with editable contact/delivery address details, and comprehensive order tracking with 4-stage progress visualization (Placed, Atelier Tailoring, Dispatched, Delivered) seamlessly integrated with the cart checkout.",
-  "updatedAt":  "2026-10-30T17:05:43.205969450Z",
-  "requestFeedback":  true,
-  "userFacing":  true
-}
