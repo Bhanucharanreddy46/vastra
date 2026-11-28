@@ -98,6 +98,49 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "customerName", "status", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Persistent Chief Curator audit log entry recording admin logins, session lockouts, order stage updates, inquiry updates, and inventory changes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Unique audit entry identifier matching the Firestore document ID" },
+        "userEmail": { "type": "string", "format": "email", "maxLength": 254, "description": "Verified Chief Curator email address" },
+        "actorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Authenticated Firebase UID of the Chief Curator" },
+        "action": {
+          "type": "string",
+          "maxLength": 64,
+          "enum": [
+            "LOGIN",
+            "LOGOUT",
+            "SESSION_TIMEOUT",
+            "ORDER_STAGE_UPDATED",
+            "INVENTORY_CREATED",
+            "INVENTORY_UPDATED",
+            "INVENTORY_TOGGLED",
+            "INQUIRY_UPDATED",
+            "AUDIT_LOG_PRUNED"
+          ],
+          "description": "Specific administrative action performed"
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["AUTH", "ORDER", "INVENTORY", "INQUIRY", "SYSTEM"],
+          "description": "Functional domain of the audit event"
+        },
+        "outcome": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["SUCCESS", "GRANTED", "DENIED", "ERROR"],
+          "description": "Result status of the recorded action"
+        },
+        "target": { "type": "string", "maxLength": 160, "description": "Affected resource identifier (e.g. Order ID, Garment Code, or Admin Console)" },
+        "detail": { "type": "string", "maxLength": 1000, "description": "Human-readable description of the state change or auth event" },
+        "source": { "type": "string", "maxLength": 64, "description": "Originating console surface (e.g. admin-console)" },
+        "timestamp": { "type": "string", "format": "date-time", "description": "Server-enforced Firestore timestamp (request.time)" }
+      },
+      "required": ["id", "userEmail", "actorUid", "action", "category", "outcome", "target", "detail", "source", "timestamp"]
     }
   },
   "firestore": {
@@ -116,6 +159,10 @@
     "/inquiries/{inquiryId}": {
       "schema": "Inquiry",
       "description": "Customer order consultations and bespoke atelier inquiries."
+    },
+    "/audit_logs/{logId}": {
+      "schema": "AuditLog",
+      "description": "Persistent Chief Curator audit trail for all admin logins, order updates, inquiry updates, and inventory mutations."
     }
   }
 }

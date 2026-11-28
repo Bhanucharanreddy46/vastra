@@ -20,9 +20,8 @@
 
     <nav class="profile-header-nav" aria-label="Main Navigation">
       <a href="/">Atelier Home</a>
-      <a href="/#festive">Festive Collection</a>
       <a href="/clothing-catalog">Catalog</a>
-      <a href="#orders" class="active">My Orders</a>
+      <a href="#panelOrders" id="navMyOrdersLink" class="active">My Orders</a>
     </nav>
 
     <div class="profile-header-actions">
@@ -242,6 +241,17 @@
           if (targetPanel) targetPanel.classList.add('active');
         });
       });
+
+      const navMyOrdersLink = document.getElementById('navMyOrdersLink');
+      if (navMyOrdersLink) {
+        navMyOrdersLink.addEventListener('click', (e) => {
+          e.preventDefault();
+          const ordersTab = document.querySelector('.profile-tab[data-target="panelOrders"]');
+          if (ordersTab) ordersTab.click();
+          const ordersPanel = document.getElementById('panelOrders');
+          if (ordersPanel) ordersPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
 
       // Sign Out Button
       document.getElementById('btnSignOut').addEventListener('click', () => {

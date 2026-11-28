@@ -587,10 +587,7 @@
     
     <nav class="header__nav" aria-label="Main Navigation">
       <a href="/">Home</a>
-      <a href="/#festive" style="color:var(--champagne)">Festive Collection</a>
       <a href="#showcase" class="active">Collection</a>
-      <a href="#download-catalogs">Download Catalogs</a>
-      <a href="/profile.html" style="color:var(--champagne)">My Profile</a>
       <a href="/#about">About Atelier</a>
       <a href="#contact-inquiry" onclick="openDirectInquiry()">Contact</a>
     </nav>
@@ -603,7 +600,6 @@
         <span class="cart-nav-text">Bag</span>
         <span class="cart-count-badge" id="cartCountBadge">0</span>
       </button>
-      <button class="btn-outline" onclick="openAdminModal()">Admin Dashboard</button>
       <button class="btn-primary" onclick="openDirectInquiry()">Bespoke Inquiry</button>
     </div>
   </header>
@@ -614,15 +610,15 @@
       <div class="hero__meta">
         <span>Bespoke Indian Luxury</span>
         <span aria-hidden="true">·</span>
-        <span>8 Event Catalogs</span>
+        <span>Curated Atelier Editions</span>
         <span aria-hidden="true">·</span>
         <span>Made-To-Measure</span>
       </div>
-      <h1 class="hero__title">Explore Our Collection</h1>
-      <p class="hero__sub">Discover styles, explore designs, and find your perfect look across our complete royal wedding and celebratory occasion lookbooks.</p>
+      <h1 class="hero__title" style="text-wrap:balance;">Clothing Catalog</h1>
+      <p class="hero__sub">Explore our curated made-to-measure garments, bespoke silhouettes, and seasonal releases crafted at the Vastra Atelier.</p>
 
-      <!-- Category Filter Placeholders & Interactive Bars -->
-      <div class="category-bar-section">
+      <!-- Category Filter Placeholders & Interactive Bars (auto-hidden while catalog is empty) -->
+      <div class="category-bar-section" id="categoryBarSection" style="display:none;">
         <!-- Occasion Filtering Bar -->
         <div class="filter-row" id="occasionFilterRow">
           <span class="filter-label">Occasions:</span>
@@ -652,8 +648,8 @@
     </div>
   </section>
 
-  <!-- Sticky Filter & Search Toolbar -->
-  <div class="filter-toolbar">
+  <!-- Sticky Filter & Search Toolbar (auto-hidden while catalog is empty) -->
+  <div class="filter-toolbar" id="filterToolbar" style="display:none;">
     <div class="filter-toolbar__inner">
       <div class="search-wrap">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -711,127 +707,46 @@
   <!-- Main Product Listing Section -->
   <main class="catalog-main">
     <!-- Responsive Product Grid Component -->
-    <div class="product-grid" id="productGrid">
-      <!-- 8 Skeleton Placeholders rendered by default before data load -->
-      <div class="skeleton-card">
-        <div class="skeleton-card__media skeleton"></div>
-        <div class="skeleton-card__body">
-          <div class="skeleton-line skeleton-line--short skeleton"></div>
-          <div class="skeleton-line skeleton-line--med skeleton"></div>
-          <div class="skeleton-line skeleton"></div>
-        </div>
-      </div>
-      <div class="skeleton-card">
-        <div class="skeleton-card__media skeleton"></div>
-        <div class="skeleton-card__body">
-          <div class="skeleton-line skeleton-line--short skeleton"></div>
-          <div class="skeleton-line skeleton-line--med skeleton"></div>
-          <div class="skeleton-line skeleton"></div>
-        </div>
-      </div>
-      <div class="skeleton-card">
-        <div class="skeleton-card__media skeleton"></div>
-        <div class="skeleton-card__body">
-          <div class="skeleton-line skeleton-line--short skeleton"></div>
-          <div class="skeleton-line skeleton-line--med skeleton"></div>
-          <div class="skeleton-line skeleton"></div>
-        </div>
-      </div>
-      <div class="skeleton-card">
-        <div class="skeleton-card__media skeleton"></div>
-        <div class="skeleton-card__body">
-          <div class="skeleton-line skeleton-line--short skeleton"></div>
-          <div class="skeleton-line skeleton-line--med skeleton"></div>
-          <div class="skeleton-line skeleton"></div>
-        </div>
-      </div>
-      <div class="skeleton-card">
-        <div class="skeleton-card__media skeleton"></div>
-        <div class="skeleton-card__body">
-          <div class="skeleton-line skeleton-line--short skeleton"></div>
-          <div class="skeleton-line skeleton-line--med skeleton"></div>
-          <div class="skeleton-line skeleton"></div>
-        </div>
-      </div>
-      <div class="skeleton-card">
-        <div class="skeleton-card__media skeleton"></div>
-        <div class="skeleton-card__body">
-          <div class="skeleton-line skeleton-line--short skeleton"></div>
-          <div class="skeleton-line skeleton-line--med skeleton"></div>
-          <div class="skeleton-line skeleton"></div>
-        </div>
-      </div>
-      <div class="skeleton-card">
-        <div class="skeleton-card__media skeleton"></div>
-        <div class="skeleton-card__body">
-          <div class="skeleton-line skeleton-line--short skeleton"></div>
-          <div class="skeleton-line skeleton-line--med skeleton"></div>
-          <div class="skeleton-line skeleton"></div>
-        </div>
-      </div>
-      <div class="skeleton-card">
-        <div class="skeleton-card__media skeleton"></div>
-        <div class="skeleton-card__body">
-          <div class="skeleton-line skeleton-line--short skeleton"></div>
-          <div class="skeleton-line skeleton-line--med skeleton"></div>
-          <div class="skeleton-line skeleton"></div>
-        </div>
+    <div class="product-grid" id="productGrid"></div>
+    
+    <!-- Editorial Empty Showroom State (when 0 garments exist) -->
+    <div id="catalogEmptyState" style="display:none; text-align:center; padding:88px 24px 104px; max-width:640px; margin-inline:auto; border:1px solid var(--line); background:var(--ink-2);">
+      <div style="font-size:0.7rem; letter-spacing:0.28em; text-transform:uppercase; color:var(--champagne); margin-bottom:14px;">Vastra Atelier Showroom</div>
+      <h2 style="font-family:var(--display); font-size:clamp(1.85rem, 3.4vw, 2.5rem); font-weight:400; color:var(--ivory); margin-bottom:14px; text-wrap:balance;">New Collection Arriving Soon</h2>
+      <p style="color:var(--beige); margin-bottom:32px; line-height:1.7; font-size:0.95rem;">
+        Our atelier showroom is being prepared for upcoming bespoke releases. Request a private made-to-measure consultation below, or return shortly as new pieces debut.
+      </p>
+      <div style="display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:14px;">
+        <button type="button" class="btn-primary" onclick="openDirectInquiry()">Bespoke Inquiry</button>
+        <a href="/admin" id="emptyStateAdminBtn" class="btn-outline" style="display:none; text-decoration:none;">Add Items in Atelier Admin</a>
+        <a href="/" style="font-size:0.75rem; letter-spacing:0.16em; text-transform:uppercase; color:var(--beige); padding:10px 14px; text-decoration:underline; text-underline-offset:4px;">Return to Atelier Home</a>
       </div>
     </div>
-    
-    <!-- Empty State Placeholder -->
+
+    <!-- Filter-Mismatch State Placeholder (when garments exist but filters return 0) -->
     <div id="noResults" style="display:none; text-align:center; padding:96px 20px; max-width:600px; margin-inline:auto;">
-      <div style="font-size:2.4rem; color:var(--champagne); margin-bottom:16px;">✦</div>
+      <div style="font-size:0.7rem; letter-spacing:0.28em; text-transform:uppercase; color:var(--champagne); margin-bottom:12px;">Filter Results</div>
       <h3 style="font-family:var(--display); font-size:1.8rem; margin-bottom:12px; color:var(--ivory);">No Garments Matched</h3>
       <p style="color:var(--beige); margin-bottom:28px; line-height:1.6;">No bespoke designs currently match your active combination of filters and keywords. Try adjusting your search query, or reset the filters to view the full showroom.</p>
       <button class="btn-primary" onclick="resetFilters()">Reset All Filters</button>
     </div>
   </main>
 
-  <!-- Download Original Catalogs Library Section -->
-  <section class="catalogs-section" id="download-catalogs">
-    <div class="section-header">
-      <div class="section-header__tag">Official PDF Lookbooks</div>
-      <h2 class="section-header__title">Download Original Catalogs</h2>
-      <p class="section-header__desc">Browse and download our 8 complete occasion catalog PDF files. Each document contains curated inspiration for high-profile celebratory attire.</p>
-    </div>
-
-    <div class="pdf-grid" id="catalogsGrid">
-      <!-- Skeletons for catalogs while loading -->
-      <div class="pdf-card">
-        <div class="pdf-card__thumb skeleton"></div>
-        <div class="pdf-card__content"><div class="skeleton-line skeleton"></div></div>
-      </div>
-      <div class="pdf-card">
-        <div class="pdf-card__thumb skeleton"></div>
-        <div class="pdf-card__content"><div class="skeleton-line skeleton"></div></div>
-      </div>
-      <div class="pdf-card">
-        <div class="pdf-card__thumb skeleton"></div>
-        <div class="pdf-card__content"><div class="skeleton-line skeleton"></div></div>
-      </div>
-      <div class="pdf-card">
-        <div class="pdf-card__thumb skeleton"></div>
-        <div class="pdf-card__content"><div class="skeleton-line skeleton"></div></div>
-      </div>
-    </div>
-  </section>
-
   <!-- Product Detail Modal -->
   <dialog id="productModal">
     <div class="modal-box" id="modalBox">
       <button class="modal-close" onclick="closeProductModal()" aria-label="Close">✕</button>
       <div class="modal-gallery">
-        <img id="modalImg" class="modal-gallery__main" src="" alt="Product Detail">
-        <div style="padding:10px 14px; background:var(--ink-3); display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.7rem; color:var(--beige);" id="modalPageRef">Page Reference</span>
-          <a id="modalFullPageLink" href="#" target="_blank" style="font-size:0.7rem; color:var(--champagne); text-decoration:underline;">View Full Catalog Page →</a>
+        <img id="modalImg" class="modal-gallery__main" src="" alt="Product Detail" referrerpolicy="no-referrer">
+        <div id="modalPageBar" style="padding:10px 14px; background:var(--ink-3); display:none; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.7rem; color:var(--beige);" id="modalPageRef">Atelier Edition</span>
+          <a id="modalFullPageLink" href="#" target="_blank" rel="noopener noreferrer" style="font-size:0.7rem; color:var(--champagne); text-decoration:underline;">View Full Image →</a>
         </div>
       </div>
       
       <div class="modal-info">
         <div>
-          <div class="modal-code" id="modalCode">VAS-WED-001</div>
+          <div class="modal-code" id="modalCode">VAS-CAT-001</div>
           <h2 class="modal-title" id="modalTitle">Product Title</h2>
           <div style="display:flex; gap:8px; font-size:0.72rem; color:var(--beige); margin-top:6px;" id="modalTags">
             <span>Occasion</span> · <span>Category</span>
@@ -847,14 +762,15 @@
           </div>
           <div class="spec-item">
             <span>Palette Hues</span>
-            <b id="modalColors">Gold, Ivory</b>
+            <b id="modalColors">Custom Palette</b>
+          </div>
           <div class="spec-item">
             <span>Fitting & Sizes</span>
             <b id="modalSizes">Made-to-Measure, Custom</b>
           </div>
           <div class="spec-item">
             <span>Investment</span>
-            <b id="modalPrice">Price upon request</b>
+            <b id="modalPrice" style="font-variant-numeric:tabular-nums;">Price upon request</b>
           </div>
           <div class="spec-item">
             <span>Craftsmanship & Art</span>
@@ -866,17 +782,18 @@
           </div>
         </div>
 
-        <div class="modal-provenance">
-          <span>Source Catalog: </span>
-          <strong id="modalCatalogSource">Royal Wedding Collection.pdf</strong>
+        <div class="modal-provenance" id="modalProvenanceRow" style="display:none;">
+          <span>Collection Edition: </span>
+          <strong id="modalCatalogSource">Vastra Atelier</strong>
         </div>
 
         <div class="modal-actions">
+          <button type="button" class="btn-primary" id="modalAddBagBtn" onclick="addCurrentProductToBag()">Add to Bag</button>
+          <button type="button" class="btn-outline" onclick="openProductInquiryForm()">Submit Inquiry</button>
           <a id="modalWhatsAppBtn" class="btn-wa" href="#" target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.19 8.19 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.23 8.23zm4.52-6.17c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.79.97-.14.17-.29.19-.54.07-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.15.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.47c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.43 1.03 2.6.12.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.15-1.18-.07-.1-.23-.16-.48-.29z"/></svg>
-            Inquire via WhatsApp
+            WhatsApp
           </a>
-          <button class="btn-primary" onclick="openProductInquiryForm()">Submit Order Inquiry</button>
         </div>
       </div>
     </div>
@@ -943,111 +860,7 @@
     </div>
   </dialog>
 
-  <!-- Admin Dashboard Modal -->
-  <dialog id="adminModal">
-    <div class="admin-modal">
-      <button class="modal-close" onclick="closeAdminModal()">✕</button>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-        <div>
-          <span style="font-size:0.7rem; letter-spacing:0.25em; text-transform:uppercase; color:var(--champagne);">Atelier Management</span>
-          <h2 style="font-family:var(--display); font-size:1.8rem;">Vastra Catalog Admin Portal</h2>
-        </div>
-      </div>
 
-      <div class="admin-tabs">
-        <button class="admin-tab active" onclick="switchAdminTab('products', this)">Garments (<span id="adminProdCount">0</span>)</button>
-        <button class="admin-tab" onclick="switchAdminTab('inquiries', this)">Customer Inquiries (<span id="adminInqCount">0</span>)</button>
-        <button class="admin-tab" onclick="switchAdminTab('catalogs', this)">PDF Catalogs (8)</button>
-        <button class="admin-tab" onclick="switchAdminTab('categories', this)">Categories (<span id="adminCatCount">9</span>)</button>
-        <button class="admin-tab" onclick="switchAdminTab('report', this)">Import & Audit Report</button>
-      </div>
-
-      <!-- Tab 1: Products -->
-      <div id="adminTabProducts">
-        <div style="margin-bottom:16px; display:flex; gap:12px;">
-          <input type="text" id="adminSearch" placeholder="Filter garments by name, code or occasion..." style="flex:1; padding:8px 12px; background:var(--ink); border:1px solid var(--line);" oninput="renderAdminProducts()">
-        </div>
-        <div style="overflow-x:auto;">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th>Preview</th>
-                <th>Code</th>
-                <th>Name</th>
-                <th>Occasion</th>
-                <th>Category</th>
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="adminProductsBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Tab 2: Inquiries -->
-      <div id="adminTabInquiries" style="display:none;">
-        <div style="overflow-x:auto;">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Client</th>
-                <th>Contact</th>
-                <th>Garment</th>
-                <th>Size / Color</th>
-                <th>Date</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="adminInquiriesBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Tab 3: Catalogs -->
-      <div id="adminTabCatalogs" style="display:none;">
-        <div style="overflow-x:auto;">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th>Catalog Title</th>
-                <th>Occasion</th>
-                <th>Original File</th>
-                <th>Pages</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="adminCatalogsBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Tab 4: Categories & Metadata -->
-      <div id="adminTabCategories" style="display:none;">
-        <div style="overflow-x:auto;">
-          <table class="admin-table">
-            <thead>
-              <tr>
-                <th>Category</th>
-                <th>Slug</th>
-                <th>Gender</th>
-                <th>Craftsmanship & Notes</th>
-                <th>Lead Time</th>
-                <th>Designs</th>
-              </tr>
-            </thead>
-            <tbody id="adminCategoriesBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Tab 5: Report -->
-      <div id="adminTabReport" style="display:none; line-height:1.8; color:var(--beige); font-size:0.9rem;">
-        <div id="adminReportContent">Loading report...</div>
-      </div>
-    </div>
-  </dialog>
 
   <!-- Footer -->
   <footer class="footer">
@@ -1055,11 +868,9 @@
       <span style="font-family:var(--display); font-size:1.1rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--ivory);">Vastra</span>
       <p style="margin-top:4px;">© 2026 Vastra. Bespoke Luxury Fashion Brand. All rights reserved.</p>
     </div>
-    <div style="display:flex; gap:24px;">
+    <div id="catalogFooterLinks" style="display:flex; gap:24px;">
       <a href="/">Home</a>
       <a href="#showcase">Clothing Catalog</a>
-      <a href="#download-catalogs">PDF Catalogs</a>
-      <a href="#" onclick="openAdminModal(); return false;">Administrator</a>
     </div>
   </footer>
 
@@ -1093,34 +904,80 @@
       })();
     }
 
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function safeImageUrl(url) {
+      if (!url || typeof url !== 'string') return '';
+      const trimmed = url.trim();
+      if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
+      try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
+      } catch {}
+      return '';
+    }
+
+    function formatDisplayPrice(price) {
+      if (typeof price === 'number' && !isNaN(price) && price > 0) {
+        return '₹' + price.toLocaleString('en-IN');
+      }
+      if (typeof price === 'string' && /^\d+(\.\d+)?$/.test(price.trim())) {
+        return '₹' + Number(price.trim()).toLocaleString('en-IN');
+      }
+      return price || 'Price upon request';
+    }
+
+    function syncEmptyStateAdminAction() {
+      const adminBtn = document.getElementById('emptyStateAdminBtn');
+      if (!adminBtn) return;
+      const isCurator = !!(window.VastraAuth && typeof window.VastraAuth.isChiefCurator === 'function' && window.VastraAuth.isChiefCurator());
+      adminBtn.style.display = isCurator ? 'inline-flex' : 'none';
+    }
+
     async function loadCatalogData() {
       try {
-        const [prodRes, catRes, categoriesRes] = await Promise.all([
-          fetch('/api/catalog/products?includeUnpublished=true'),
-          fetch('/api/catalog/catalogs'),
+        const [prodRes, categoriesRes] = await Promise.all([
+          fetch('/api/catalog/products'),
           fetch('/api/catalog/categories')
         ]);
         const prodData = await prodRes.json();
-        const catData = await catRes.json();
         const categoriesData = await categoriesRes.json();
 
+        if (categoriesData.success) {
+          allCategories = categoriesData.categories || [];
+        }
+
         if (prodData.success) {
-          allProducts = prodData.products;
+          allProducts = prodData.products || [];
+          syncCatalogChrome();
           updateCategoryCounts();
           applyFilters();
         }
-        if (catData.success) {
-          allCatalogs = catData.catalogs;
-          renderCatalogsGrid(allCatalogs);
-        }
-        if (categoriesData.success) {
-          allCategories = categoriesData.categories;
-          const adminCatCount = document.getElementById('adminCatCount');
-          if (adminCatCount) adminCatCount.textContent = allCategories.length;
-        }
       } catch (err) {
         console.error('Failed to load catalog data:', err);
+        allProducts = [];
+        syncCatalogChrome();
+        renderProducts([]);
       }
+    }
+
+    function syncCatalogChrome() {
+      const hasProducts = allProducts.length > 0;
+      const catBar = document.getElementById('categoryBarSection');
+      const filterBar = document.getElementById('filterToolbar');
+      const emptyState = document.getElementById('catalogEmptyState');
+
+      if (catBar) catBar.style.display = hasProducts ? 'block' : 'none';
+      if (filterBar) filterBar.style.display = hasProducts ? 'block' : 'none';
+      if (emptyState) emptyState.style.display = hasProducts ? 'none' : 'block';
+      syncEmptyStateAdminAction();
     }
 
     function updateCategoryCounts() {
@@ -1150,71 +1007,89 @@
     function renderProducts(products) {
       const grid = document.getElementById('productGrid');
       const noResults = document.getElementById('noResults');
+      const emptyState = document.getElementById('catalogEmptyState');
       const countEl = document.getElementById('resultsCount');
 
-      countEl.textContent = `Showing ${products.length} designs`;
-
-      if (products.length === 0) {
+      if (allProducts.length === 0) {
         grid.innerHTML = '';
-        noResults.style.display = 'block';
+        if (noResults) noResults.style.display = 'none';
+        if (emptyState) emptyState.style.display = 'block';
+        if (countEl) countEl.textContent = '0 designs';
+        syncEmptyStateAdminAction();
         return;
       }
 
-      noResults.style.display = 'none';
-      grid.innerHTML = products.map(p => `
+      if (emptyState) emptyState.style.display = 'none';
+      if (countEl) countEl.textContent = `Showing ${products.length} ${products.length === 1 ? 'design' : 'designs'}`;
+
+      if (products.length === 0) {
+        grid.innerHTML = '';
+        if (noResults) noResults.style.display = 'block';
+        return;
+      }
+
+      if (noResults) noResults.style.display = 'none';
+      grid.innerHTML = products.map(p => {
+        const safeImg = safeImageUrl(p.image);
+        const safeId = escapeHtml(p.id);
+        const safeCode = escapeHtml(p.code || 'VAS-CAT');
+        const safeName = escapeHtml(p.name || 'Untitled Garment');
+        const safeOccasion = escapeHtml(p.occasion || 'Atelier');
+        const safeCategory = escapeHtml(p.category || 'Bespoke Couture');
+        const safeFabric = escapeHtml(p.fabric || p.description || 'Bespoke made-to-measure atelier craftsmanship');
+        const priceLabel = escapeHtml(formatDisplayPrice(p.price));
+
+        return `
         <article class="card">
           <div class="card__media">
-            <img class="card__img" src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.onerror=null; this.src='${p.fullPageImage || '/catalog-pages/wedding_01.jpg'}';">
-            <span class="card__code-badge">${p.code}</span>
+            ${safeImg
+              ? `<img class="card__img" src="${escapeHtml(safeImg)}" alt="${safeName}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                 <div style="display:none; width:100%; height:100%; align-items:center; justify-content:center; flex-direction:column; gap:8px; background:linear-gradient(145deg, #1b1814, #11100e); color:var(--champagne); font-family:var(--display); letter-spacing:0.18em; font-size:1.1rem;"><span>VASTRA</span><small style="font-family:var(--sans); font-size:0.65rem; letter-spacing:0.2em; color:var(--beige);">${safeCode}</small></div>`
+              : `<div style="display:flex; width:100%; height:100%; align-items:center; justify-content:center; flex-direction:column; gap:8px; background:linear-gradient(145deg, #1b1814, #11100e); color:var(--champagne); font-family:var(--display); letter-spacing:0.18em; font-size:1.1rem;"><span>VASTRA</span><small style="font-family:var(--sans); font-size:0.65rem; letter-spacing:0.2em; color:var(--beige);">${safeCode}</small></div>`
+            }
+            <span class="card__code-badge">${safeCode}</span>
           </div>
           <div class="card__body">
             <div>
               <div class="card__meta">
-                <span>${p.occasion}</span>
+                <span>${safeOccasion}</span>
                 <span aria-hidden="true">·</span>
-                <span>${p.category}</span>
+                <span>${safeCategory}</span>
               </div>
-              <h3 class="card__title" style="margin-top:6px;">${p.name}</h3>
+              <h3 class="card__title" style="margin-top:6px;">${safeName}</h3>
             </div>
             
-            <p class="card__fabric">${p.fabric || p.description}</p>
+            <p class="card__fabric">${safeFabric}</p>
             
             <div>
               <div class="card__price-row" style="margin-bottom:12px;">
-                <span class="card__price">${p.price || 'Price upon request'}</span>
+                <span class="card__price" style="font-variant-numeric:tabular-nums;">${priceLabel}</span>
                 <span style="font-size:0.68rem; color:var(--beige);">Bespoke</span>
               </div>
               <div class="card__actions">
-                <button onclick="openProductModal('${p.id}')">View Details</button>
-                <button class="action-inquire" onclick="quickInquire('${p.id}')">Inquire</button>
+                <button type="button" onclick="openProductModal('${safeId}')">Details</button>
+                <button type="button" class="action-inquire" onclick="addProductToBag('${safeId}')">Add to Bag</button>
               </div>
             </div>
           </div>
         </article>
-      `).join('');
+      `;
+      }).join('');
     }
 
-    function renderCatalogsGrid(catalogs) {
-      const container = document.getElementById('catalogsGrid');
-      container.innerHTML = catalogs.map(c => `
-        <div class="pdf-card">
-          <div class="pdf-card__thumb">
-            <img src="${c.coverImage}" alt="${c.title}" loading="lazy">
-            <span class="pdf-card__pages">${c.pageCount} Pages</span>
-          </div>
-          <div class="pdf-card__content">
-            <div>
-              <span class="pdf-card__occasion">${c.occasion}</span>
-              <h3 class="pdf-card__title" style="margin-top:4px;">${c.title}</h3>
-              <p class="pdf-card__desc" style="margin-top:8px;">${c.description}</p>
-            </div>
-            <div class="pdf-card__actions">
-              <a href="${c.url}" target="_blank" rel="noopener noreferrer">View PDF</a>
-              <a href="${c.url}" download="${c.filename}" class="btn-download">Download</a>
-            </div>
-          </div>
-        </div>
-      `).join('');
+    function addProductToBag(id) {
+      const product = allProducts.find(p => p.id === id || p.code === id);
+      if (!product || !window.VastraCart) return;
+      const defaultSize = (Array.isArray(product.sizes) && product.sizes[0]) || 'Made-to-Measure';
+      window.VastraCart.add(product, defaultSize, 1);
+      const openBtn = document.getElementById('openCartBtn');
+      if (openBtn) openBtn.click();
+    }
+
+    function addCurrentProductToBag() {
+      if (!currentProduct) return;
+      closeProductModal();
+      addProductToBag(currentProduct.id);
     }
 
     function setOccasionFilter(occasion, btn) {
@@ -1247,22 +1122,22 @@
     }
 
     function applyFilters() {
-      const query = document.getElementById('searchInput').value.toLowerCase().trim();
-      const gender = document.getElementById('genderSelect').value;
-      const fabric = document.getElementById('fabricSelect').value;
-      const sort = document.getElementById('sortSelect').value;
+      const query = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
+      const gender = document.getElementById('genderSelect')?.value || 'all';
+      const fabric = document.getElementById('fabricSelect')?.value || 'all';
+      const sort = document.getElementById('sortSelect')?.value || 'curated';
 
       let filtered = allProducts.filter(p => p.published !== false);
 
       if (selectedOccasion !== 'all') {
-        filtered = filtered.filter(p => p.occasion.toLowerCase() === selectedOccasion.toLowerCase());
+        filtered = filtered.filter(p => (p.occasion || '').toLowerCase() === selectedOccasion.toLowerCase());
       }
 
       if (selectedCategory !== 'all') {
         if (selectedCategory === 'Kids') {
-          filtered = filtered.filter(p => p.category.toLowerCase().includes('kids') || p.category.toLowerCase().includes('baby'));
+          filtered = filtered.filter(p => (p.category || '').toLowerCase().includes('kids') || (p.category || '').toLowerCase().includes('baby'));
         } else {
-          filtered = filtered.filter(p => p.category.toLowerCase() === selectedCategory.toLowerCase());
+          filtered = filtered.filter(p => (p.category || '').toLowerCase() === selectedCategory.toLowerCase());
         }
       }
 
@@ -1279,21 +1154,21 @@
 
       if (query) {
         filtered = filtered.filter(p =>
-          p.name.toLowerCase().includes(query) ||
-          p.code.toLowerCase().includes(query) ||
-          p.occasion.toLowerCase().includes(query) ||
-          p.category.toLowerCase().includes(query) ||
+          (p.name || '').toLowerCase().includes(query) ||
+          (p.code || '').toLowerCase().includes(query) ||
+          (p.occasion || '').toLowerCase().includes(query) ||
+          (p.category || '').toLowerCase().includes(query) ||
           (p.fabric && p.fabric.toLowerCase().includes(query)) ||
           (p.colors && p.colors.some(c => c.toLowerCase().includes(query)))
         );
       }
 
       if (sort === 'name-asc') {
-        filtered.sort((a, b) => a.name.localeCompare(b.name));
+        filtered.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
       } else if (sort === 'name-desc') {
-        filtered.sort((a, b) => b.name.localeCompare(a.name));
+        filtered.sort((a, b) => (b.name || '').localeCompare(a.name || ''));
       } else if (sort === 'code-asc') {
-        filtered.sort((a, b) => a.code.localeCompare(b.code));
+        filtered.sort((a, b) => (a.code || '').localeCompare(b.code || ''));
       }
 
       renderProducts(filtered);
@@ -1315,15 +1190,19 @@
       if (!product) return;
 
       currentProduct = product;
-      document.getElementById('modalImg').src = product.image;
-      document.getElementById('modalCode').textContent = product.code;
-      document.getElementById('modalTitle').textContent = product.name;
-      document.getElementById('modalTags').innerHTML = `<span>${product.occasion}</span> · <span>${product.category}</span>`;
-      document.getElementById('modalDesc').textContent = product.description;
+      const safeImg = safeImageUrl(product.image);
+      const modalImg = document.getElementById('modalImg');
+      modalImg.src = safeImg || '';
+      modalImg.style.display = safeImg ? 'block' : 'none';
+
+      document.getElementById('modalCode').textContent = product.code || 'VAS-CAT';
+      document.getElementById('modalTitle').textContent = product.name || 'Bespoke Garment';
+      document.getElementById('modalTags').innerHTML = `<span>${escapeHtml(product.occasion || 'Atelier')}</span> · <span>${escapeHtml(product.category || 'Bespoke Couture')}</span>`;
+      document.getElementById('modalDesc').textContent = product.description || 'Crafted made-to-measure at the Vastra Atelier.';
       document.getElementById('modalFabric').textContent = product.fabric || 'Pure Artisan Silk & Hand Embroidery';
       document.getElementById('modalColors').textContent = (product.colors || []).join(', ') || 'Custom Palette';
       document.getElementById('modalSizes').textContent = (product.sizes || []).join(', ') || 'Made-to-Measure';
-      document.getElementById('modalPrice').textContent = product.price || 'Price upon request';
+      document.getElementById('modalPrice').textContent = formatDisplayPrice(product.price);
       
       // Category craftsmanship and lead time metadata
       const cat = allCategories.find(c => c.id === product.categoryId || c.name?.toLowerCase() === product.category?.toLowerCase());
@@ -1335,12 +1214,27 @@
         document.getElementById('modalLeadTime').textContent = '4 to 8 weeks';
       }
 
-      document.getElementById('modalCatalogSource').textContent = `${product.sourceCatalogName || product.sourceCatalog} (Page ${product.sourcePage})`;
-      document.getElementById('modalPageRef').textContent = `Catalog Page: ${product.sourcePage}`;
-      document.getElementById('modalFullPageLink').href = product.fullPageImage || product.image;
+      const provenanceRow = document.getElementById('modalProvenanceRow');
+      const pageBar = document.getElementById('modalPageBar');
+      if (product.sourceCatalogName || product.sourceCatalog) {
+        if (provenanceRow) provenanceRow.style.display = 'block';
+        document.getElementById('modalCatalogSource').textContent = `${product.sourceCatalogName || product.sourceCatalog}${product.sourcePage ? ` (Page ${product.sourcePage})` : ''}`;
+      } else if (provenanceRow) {
+        provenanceRow.style.display = 'none';
+      }
+
+      if (pageBar) {
+        if (safeImg && product.fullPageImage) {
+          pageBar.style.display = 'flex';
+          document.getElementById('modalPageRef').textContent = product.sourcePage ? `Atelier Reference: Page ${product.sourcePage}` : 'Atelier Edition';
+          document.getElementById('modalFullPageLink').href = safeImageUrl(product.fullPageImage) || safeImg;
+        } else {
+          pageBar.style.display = 'none';
+        }
+      }
 
       // WhatsApp link creation
-      const waMsg = encodeURIComponent(`Hello Vastra, I am inquiring about the ${product.name} (Product Code: ${product.code}) from your ${product.occasion} collection. Could you provide details regarding consultation and tailoring?`);
+      const waMsg = encodeURIComponent(`Hello Vastra, I am inquiring about the ${product.name} (Product Code: ${product.code}). Could you provide details regarding consultation and tailoring?`);
       document.getElementById('modalWhatsAppBtn').href = `https://wa.me/919440209898?text=${waMsg}`;
 
       document.getElementById('productModal').showModal();
@@ -1354,6 +1248,8 @@
       openProductModal(id);
       openProductInquiryForm();
     }
+
+    window.addEventListener('vastra-auth-changed', syncEmptyStateAdminAction);
 
     function openDirectInquiry() {
       currentProduct = {
@@ -1420,158 +1316,7 @@
       }
     }
 
-    /* Admin Management Handlers */
-    async function openAdminModal() {
-      document.getElementById('adminModal').showModal();
-      document.getElementById('adminProdCount').textContent = allProducts.length;
-      renderAdminProducts();
-      loadAdminInquiries();
-      loadAdminReport();
-    }
 
-    function closeAdminModal() {
-      document.getElementById('adminModal').close();
-    }
-
-    function switchAdminTab(tab, btn) {
-      document.querySelectorAll('.admin-tab').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      document.getElementById('adminTabProducts').style.display = tab === 'products' ? 'block' : 'none';
-      document.getElementById('adminTabInquiries').style.display = tab === 'inquiries' ? 'block' : 'none';
-      document.getElementById('adminTabCatalogs').style.display = tab === 'catalogs' ? 'block' : 'none';
-      document.getElementById('adminTabCategories').style.display = tab === 'categories' ? 'block' : 'none';
-      document.getElementById('adminTabReport').style.display = tab === 'report' ? 'block' : 'none';
-
-      if (tab === 'catalogs') renderAdminCatalogs();
-      if (tab === 'categories') renderAdminCategories();
-    }
-
-    function renderAdminProducts() {
-      const q = document.getElementById('adminSearch').value.toLowerCase();
-      const tbody = document.getElementById('adminProductsBody');
-      const filtered = allProducts.filter(p =>
-        !q || p.name.toLowerCase().includes(q) || p.code.toLowerCase().includes(q) || p.occasion.toLowerCase().includes(q)
-      );
-
-      tbody.innerHTML = filtered.map(p => `
-        <tr>
-          <td><img src="${p.image}" style="width:40px; height:50px; object-fit:cover; border:1px solid var(--line);"></td>
-          <td><code>${p.code}</code></td>
-          <td><strong>${p.name}</strong></td>
-          <td>${p.occasion}</td>
-          <td>${p.category}</td>
-          <td><span style="color:${p.published !== false ? 'var(--success)' : 'var(--error)'};">${p.published !== false ? 'Published' : 'Draft'}</span></td>
-          <td>
-            <button class="btn-outline" style="padding:4px 8px; font-size:0.65rem;" onclick="togglePublish('${p.id}')">
-              ${p.published !== false ? 'Unpublish' : 'Publish'}
-            </button>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    async function togglePublish(id) {
-      const p = allProducts.find(prod => prod.id === id);
-      if (!p) return;
-      const newStatus = p.published === false ? true : false;
-      try {
-        await fetch(`/api/admin/products/${id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ published: newStatus })
-        });
-        p.published = newStatus;
-        renderAdminProducts();
-        applyFilters();
-      } catch (err) {
-        alert('Failed to update status');
-      }
-    }
-
-    async function loadAdminInquiries() {
-      try {
-        const res = await fetch('/api/admin/inquiries');
-        const data = await res.json();
-        if (data.success) {
-          document.getElementById('adminInqCount').textContent = data.inquiries.length;
-          const tbody = document.getElementById('adminInquiriesBody');
-          if (data.inquiries.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--beige);">No inquiries received yet.</td></tr>';
-            return;
-          }
-          tbody.innerHTML = data.inquiries.map(inq => `
-            <tr>
-              <td><code>${inq.id}</code></td>
-              <td><strong>${inq.customerName}</strong></td>
-              <td>${inq.contactNumber}<br><small>${inq.email || ''}</small></td>
-              <td>${inq.productName} (<code>${inq.productCode}</code>)</td>
-              <td>${inq.requestedSize} / ${inq.requestedColor}</td>
-              <td>${new Date(inq.createdAt).toLocaleDateString()}</td>
-              <td><span style="color:var(--champagne); font-weight:500;">${inq.status}</span></td>
-            </tr>
-          `).join('');
-        }
-      } catch (err) {
-        console.error('Failed to load inquiries:', err);
-      }
-    }
-
-    function renderAdminCatalogs() {
-      const tbody = document.getElementById('adminCatalogsBody');
-      tbody.innerHTML = allCatalogs.map(c => `
-        <tr>
-          <td><strong>${c.title}</strong></td>
-          <td>${c.occasion}</td>
-          <td><code>${c.filename}</code></td>
-          <td>${c.pageCount} pages</td>
-          <td>
-            <a href="${c.url}" target="_blank" class="btn-outline" style="padding:4px 8px; font-size:0.65rem;">View</a>
-          </td>
-        </tr>
-      `).join('');
-    }
-
-    function renderAdminCategories() {
-      const tbody = document.getElementById('adminCategoriesBody');
-      tbody.innerHTML = allCategories.map(c => `
-        <tr>
-          <td>
-            <strong>${c.name}</strong><br>
-            <small style="color:var(--beige);">${c.gender}</small>
-          </td>
-          <td><code>${c.slug}</code></td>
-          <td>${c.gender}</td>
-          <td style="max-width:320px; font-size:0.75rem; color:var(--beige);">${c.metadata?.craftsmanship || c.description}</td>
-          <td><span style="color:var(--champagne); font-weight:500;">${c.metadata?.bespokeTurnaroundWeeks || '4-8 weeks'}</span></td>
-          <td><strong>${c.productCount || 0}</strong> designs</td>
-        </tr>
-      `).join('');
-    }
-
-    async function loadAdminReport() {
-      try {
-        const res = await fetch('/api/catalog/report');
-        const data = await res.json();
-        if (data.success && data.report) {
-          const r = data.report;
-          document.getElementById('adminReportContent').innerHTML = `
-            <div style="background:var(--ink); padding:20px; border:1px solid var(--line);">
-              <h3 style="color:var(--champagne); font-family:var(--display); font-size:1.3rem; margin-bottom:12px;">Extraction & Provenance Verification Report</h3>
-              <p><strong>Status:</strong> <span style="color:var(--success);">${r.status}</span></p>
-              <p><strong>Generated At:</strong> ${new Date(r.generatedAt).toLocaleString()}</p>
-              <p><strong>Authoritative Catalogs Processed:</strong> ${r.totalCatalogs} PDF Documents</p>
-              <p><strong>Total Pages Reviewed:</strong> ${r.totalPagesReviewed} Pages</p>
-              <p><strong>Extracted Couture Designs:</strong> ${r.totalProductsExtracted} Items with Page Provenance</p>
-              <p><strong>Occasions Covered:</strong> ${r.occasionsCovered?.join(', ')}</p>
-              <p style="margin-top:12px; font-style:italic;">${r.verificationNotes}</p>
-            </div>
-          `;
-        }
-      } catch (err) {
-        console.error('Failed to load report:', err);
-      }
-    }
 
     // Initialize on load
     document.addEventListener('DOMContentLoaded', () => {
@@ -1580,7 +1325,8 @@
       // Check if URL specifies a product code or admin
       const urlParams = new URLSearchParams(window.location.search);
       if (urlParams.get('admin') === 'true') {
-        openAdminModal();
+        window.location.href = '/admin';
+        return;
       }
       const prodCode = urlParams.get('product');
       if (prodCode) {

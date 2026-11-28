@@ -327,7 +327,7 @@
           </div>
 
           <div style="display:flex; flex-direction:column; gap:10px; width:100%;">
-            <a href="/profile.html" class="cart-btn-primary" style="text-decoration:none; text-align:center; background:var(--champagne, #D9C7A3); color:var(--ink, #11100E); justify-content:center;">
+            <a href="/profile" class="cart-btn-primary" style="text-decoration:none; text-align:center; background:var(--champagne, #D9C7A3); color:var(--ink, #11100E); justify-content:center;">
               <span>Track in My Profile (4 Stages) →</span>
             </a>
             <a id="receiptWhatsAppLink" target="_blank" rel="noopener noreferrer" class="cart-btn-whatsapp" style="text-decoration:none;">

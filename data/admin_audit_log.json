@@ -1,0 +1,32 @@
+[
+  {
+    "id": "AUD-MWZBF4U9-FD67",
+    "timestamp": "2026-11-27T18:29:02.913Z",
+    "eventType": "API_ACCESS_DENIED",
+    "outcome": "DENIED",
+    "actorEmail": "unauthenticated",
+    "target": "GET /api/admin/audit-log",
+    "detail": "Blocked request (MISSING_OR_MALFORMED)",
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "AUD-MWZBF4U4-7857",
+    "timestamp": "2026-11-27T18:29:02.908Z",
+    "eventType": "LOGIN_ATTEMPT",
+    "outcome": "DENIED",
+    "actorEmail": "invalid-firebase-token",
+    "target": "",
+    "detail": "Firebase accounts:lookup rejected ID token (HTTP 400).",
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "AUD-MWYVI58P-1343",
+    "timestamp": "2026-11-27T11:03:29.545Z",
+    "eventType": "API_ACCESS_DENIED",
+    "outcome": "DENIED",
+    "actorEmail": "unauthenticated",
+    "target": "GET /api/admin/inventory",
+    "detail": "Blocked request (MISSING_OR_MALFORMED)",
+    "ip": "127.0.0.1"
+  }
+]

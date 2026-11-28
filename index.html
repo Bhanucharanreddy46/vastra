@@ -224,8 +224,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .foot__mark{font-family:var(--display);font-size:clamp(1.6rem,3vw,2.2rem);letter-spacing:.3em;text-indent:.3em;text-transform:uppercase}
 .foot__tag{color:var(--champagne)}
 .foot__row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:18px 32px;color:var(--beige)}
-.foot__legal{display:flex;gap:28px}
-.foot__legal button{letter-spacing:.3em;text-transform:uppercase;font-size:.6875rem;min-height:44px}
+.foot__legal{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 28px}
+.foot__legal a,.foot__legal button{letter-spacing:.3em;text-transform:uppercase;font-size:.6875rem;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
 .foot__social{display:flex;gap:6px}
 .foot__social a,.foot__social button{width:44px;height:44px;display:grid;place-items:center;transition:color .4s var(--ease)}
 .foot__social a:hover,.foot__social button:hover{color:var(--champagne)}
@@ -239,6 +239,25 @@ dialog[open]{animation:dlg .6s var(--ease)}
 dialog[open]::backdrop{animation:fade .6s var(--ease)}
 @keyframes dlg{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* Newsletter modal bespoke editorial motion */
+#notify{overflow:visible}
+#notify::backdrop{background:rgba(10,9,8,.84);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#notify[open]{animation:none}
+#notify[open]::backdrop{animation:notify-backdrop-in .55s var(--ease) both}
+#notify[open] .sheet{animation:notify-sheet-in .65s var(--ease) both;will-change:transform,opacity}
+#notify[open] .notify-stagger{animation:notify-item-in .7s var(--ease) both;animation-delay:calc(var(--i,0) * 70ms + 110ms)}
+#notify[open] .done.is-revealed .notify-done-stagger{animation:notify-item-in .65s var(--ease) both;animation-delay:calc(var(--i,0) * 75ms + 40ms)}
+#notify.is-closing{pointer-events:none}
+#notify.is-closing::backdrop{animation:notify-backdrop-out .34s var(--ease) both}
+#notify.is-closing .sheet{animation:notify-sheet-out .34s var(--ease) both}
+#notify.is-closing .notify-stagger,#notify.is-closing .done.is-revealed .notify-done-stagger{animation:none}
+@keyframes notify-backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes notify-backdrop-out{from{opacity:1}to{opacity:0}}
+@keyframes notify-sheet-in{from{opacity:0;transform:translate3d(0,26px,0) scale(.988)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes notify-sheet-out{from{opacity:1;transform:translate3d(0,0,0) scale(1)}to{opacity:0;transform:translate3d(0,18px,0) scale(.99)}}
+@keyframes notify-item-in{from{opacity:0;transform:translate3d(0,14px,0);filter:blur(4px)}to{opacity:1;transform:translate3d(0,0,0);filter:none}}
+
 .sheet{width:min(92vw,540px);background:var(--ink-2);border:1px solid var(--line);padding:clamp(36px,6vw,60px) clamp(24px,5vw,56px);display:grid;gap:22px;position:relative;text-align:center}
 .sheet h2{font-family:var(--display);font-weight:400;font-size:clamp(1.5rem,4.4vw,2.1rem);letter-spacing:.14em;text-transform:uppercase;line-height:1.25;text-wrap:balance}
 .sheet p{color:var(--beige);font-size:1rem}
@@ -293,7 +312,7 @@ dialog[open]::backdrop{animation:fade .6s var(--ease)}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
-  *,*::before,*::after{animation:none!important;transition:none!important}
+  *,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important}
   .js .loader{display:none}
   .js .seq,.js .hero__bg,.js [data-reveal]{opacity:1;transform:none;filter:none}
   .js .plate__frame{clip-path:none}
@@ -314,10 +333,9 @@ dialog[open]::backdrop{animation:fade .6s var(--ease)}
 <header class="nav" id="nav">
   <a class="nav__brand" href="#top" data-brand aria-label="Vastra, back to top">Vastra</a>
   <nav class="nav__links label" aria-label="Primary">
-    <a class="u" href="#festive" data-magnetic style="color:var(--champagne)">Festive</a>
     <a class="u" href="/clothing-catalog" data-magnetic>Catalog</a>
-    <a class="u" href="/profile.html" data-magnetic style="color:var(--champagne)">My Profile</a>
     <a class="u" href="#about" data-magnetic>About</a>
+    <a class="u" href="#contact" data-magnetic>Contact</a>
   </nav>
   <div class="nav__actions">
     <button class="cart-nav-btn" id="openCartBtn" aria-label="Open Shopping Bag">
@@ -356,43 +374,7 @@ dialog[open]::backdrop{animation:fade .6s var(--ease)}
     </div>
   </section>
 
-  <!-- ================= DEDICATED FESTIVE COLLECTION SHOWCASE ================= -->
-  <section class="festive-section" id="festive" aria-labelledby="festiveTitle">
-    <div class="festive-head">
-      <span class="label" style="color:var(--champagne); letter-spacing:.32em;">Atelier Ready-to-Wear</span>
-      <h2 class="festive-title" id="festiveTitle" data-reveal>The Festive Collection</h2>
-      <p class="festive-sub serif-it" data-reveal style="--d:.1s">
-        Celebratory Indian luxury engineered with architectural tailoring, pure Banarasi silks, hand-laid Zardozi, and heritage needlecraft.
-      </p>
-      
-      <!-- Category Filter Tabs -->
-      <div class="festive-filter-tabs" data-reveal style="--d:.15s" id="festiveTabs">
-        <button type="button" class="festive-tab-btn active" data-cat="all">All Festive</button>
-        <button type="button" class="festive-tab-btn" data-cat="Royal Sherwanis">Royal Sherwanis</button>
-        <button type="button" class="festive-tab-btn" data-cat="Indo-Western & Shrugs">Indo-Western & Shrugs</button>
-        <button type="button" class="festive-tab-btn" data-cat="Bandhgalas & Tuxedos">Bandhgalas & Tuxedos</button>
-        <button type="button" class="festive-tab-btn" data-cat="Kurta & Bundi Sets">Kurta & Bundi Sets</button>
-        <button type="button" class="festive-tab-btn" data-cat="Party & Festive Shirts">Festive Shirts</button>
-      </div>
-    </div>
 
-    <!-- Products Grid loaded from /api/festive/products -->
-    <div class="festive-grid" id="festiveProductsGrid">
-      <div style="grid-column: 1 / -1; text-align:center; padding: 40px; color: var(--beige);">
-        <div class="spin" style="display:inline-block; width:24px; height:24px; border-width:2px; border-color:var(--champagne); border-right-color:transparent; margin-bottom:12px;"></div>
-        <p class="label" style="letter-spacing:0.2em;">Loading Vastra Festive Collection...</p>
-      </div>
-    </div>
-
-    <!-- Festive Footer Hotline -->
-    <div style="text-align:center; margin-top:clamp(48px, 7vh, 72px); display:flex; flex-direction:column; align-items:center; gap:16px;">
-      <p style="color:var(--beige); font-size:0.95rem;">Looking for bespoke bridal coordinates, custom alterations, or expedited atelier dispatch?</p>
-      <a href="https://wa.me/919440209898?text=Hello%20Vastra%2C%20I%20would%20like%20to%20consult%20regarding%20the%20Festive%20Collection." target="_blank" rel="noopener noreferrer" class="whatsapp-inquire-link">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67M9.11 7.44C8.95 7.44 8.68 7.5 8.46 7.74C8.24 7.98 7.62 8.56 7.62 9.73C7.62 10.9 8.47 12.03 8.6 12.2C8.73 12.37 10.28 14.75 12.65 15.77C14.62 16.62 15.02 16.45 15.46 16.41C15.9 16.37 16.88 15.83 17.08 15.26C17.28 14.7 17.28 14.21 17.22 14.11C17.16 14.01 17.01 13.95 16.78 13.84C16.55 13.72 15.43 13.17 15.22 13.1C15.01 13.02 14.86 12.98 14.71 13.21C14.56 13.44 14.13 13.95 14 14.1C13.87 14.25 13.74 14.27 13.51 14.16C13.28 14.04 12.54 13.8 11.66 13.02C10.98 12.41 10.52 11.66 10.39 11.43C10.26 11.2 10.37 11.08 10.49 10.96C10.6 10.86 10.73 10.68 10.85 10.54C10.97 10.4 11.01 10.29 11.09 10.14C11.17 9.99 11.13 9.86 11.07 9.74C11.01 9.63 10.56 8.52 10.37 8.06C10.19 7.62 10 7.68 9.86 7.67C9.73 7.67 9.58 7.66 9.42 7.66C9.27 7.66 9.11 7.44 9.11 7.44Z"/></svg>
-        <span>Enquire via WhatsApp (+91 94402 09898)</span>
-      </a>
-    </div>
-  </section>
 
   <section class="section about" id="about" aria-labelledby="aboutTitle">
     <div class="grid">
@@ -425,7 +407,8 @@ dialog[open]::backdrop{animation:fade .6s var(--ease)}
       <div class="contact__links" data-reveal style="--d:.2s">
         <a class="u" data-instagram href="#" target="_blank" rel="noopener noreferrer" data-magnetic>Instagram</a>
         <a class="u" data-mailto href="#" data-magnetic>Email</a>
-        <button class="u" id="copyMail" data-magnetic><span id="copyLabel" aria-live="polite">Copy address</span></button>
+        <button class="u" id="copyMail" type="button" data-magnetic><span id="copyLabel" aria-live="polite">Copy address</span></button>
+        <button class="u" type="button" data-open-notify data-magnetic>Get Notified</button>
       </div>
     </div>
   </section>
@@ -440,9 +423,9 @@ dialog[open]::backdrop{animation:fade .6s var(--ease)}
     <span class="label">© 2026 <span data-brand>Vastra</span>. All rights reserved.</span>
     <div class="foot__legal">
       <a class="u" href="/clothing-catalog" style="font-size:.6875rem; letter-spacing:.3em; text-transform:uppercase;">Clothing Catalog</a>
-      <a class="u" href="/clothing-catalog#download-catalogs" style="font-size:.6875rem; letter-spacing:.3em; text-transform:uppercase;">Download 8 PDFs</a>
-      <button class="u" data-notice="Privacy Policy">Privacy Policy</button>
-      <button class="u" data-notice="Terms">Terms</button>
+      <button class="u" type="button" data-open-notify>Get Notified</button>
+      <button class="u" type="button" data-notice="Privacy Policy">Privacy Policy</button>
+      <button class="u" type="button" data-notice="Terms">Terms</button>
     </div>
     <div class="foot__social">
       <a data-instagram href="#" target="_blank" rel="noopener noreferrer" aria-label="Vastra on Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".6" fill="currentColor"/></svg></a>
@@ -454,27 +437,27 @@ dialog[open]::backdrop{animation:fade .6s var(--ease)}
 <!-- Newsletter modal -->
 <dialog id="notify" aria-labelledby="notifyTitle">
   <div class="sheet">
-    <button class="x" data-close aria-label="Close"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13"/></svg></button>
+    <button class="x" type="button" data-close aria-label="Close"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13"/></svg></button>
     <div id="notifyForm">
       <div style="display:grid;gap:18px">
-        <h2 id="notifyTitle">Be the first to know</h2>
-        <p>Vastra is preparing something timeless. Leave your email and be among the first to discover our world.</p>
+        <h2 id="notifyTitle" class="notify-stagger" style="--i:0">Be the first to know</h2>
+        <p class="notify-stagger" style="--i:1">Vastra is preparing something timeless. Leave your email and be among the first to discover our world.</p>
       </div>
       <form class="form" id="form" novalidate data-state="idle">
-        <div class="field">
+        <div class="field notify-stagger" style="--i:2">
           <label class="label" for="email">Your email address</label>
           <input id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" required aria-describedby="emailMsg">
         </div>
         <p class="msg" id="emailMsg" role="alert"></p>
-        <button class="cta cta--full" id="submit" type="submit"><span class="spin" aria-hidden="true"></span><span class="cta__t" id="submitLabel">Notify Me</span><span class="cta__a" aria-hidden="true">&nbsp;→</span></button>
+        <button class="cta cta--full notify-stagger" style="--i:3" id="submit" type="submit"><span class="spin" aria-hidden="true"></span><span class="cta__t" id="submitLabel">Notify Me</span><span class="cta__a" aria-hidden="true">&nbsp;→</span></button>
       </form>
     </div>
     <div class="done" id="notifyDone" hidden tabindex="-1" role="status">
-      <h2>Welcome to Vastra.</h2>
-      <p class="serif-it" style="font-size:1.15rem">Your invitation to discover Vastra will arrive soon.</p>
-      <button class="cta" data-close style="justify-self:center;margin-top:8px"><span class="cta__t">Close</span></button>
+      <h2 class="notify-done-stagger" style="--i:0">Welcome to Vastra.</h2>
+      <p class="serif-it notify-done-stagger" style="--i:1; font-size:1.15rem">Your invitation to discover Vastra will arrive soon.</p>
+      <button class="cta notify-done-stagger" type="button" data-close style="--i:2; justify-self:center; margin-top:8px"><span class="cta__t">Close</span></button>
     </div>
-    <p class="preview" id="previewNote" hidden>Preview: this form is not connected to a mailing list yet, so no address is saved.</p>
+    <p class="preview notify-stagger" style="--i:4" id="previewNote" hidden>Preview: this form is not connected to a mailing list yet, so no address is saved.</p>
   </div>
 </dialog>
 
@@ -486,7 +469,7 @@ dialog[open]::backdrop{animation:fade .6s var(--ease)}
       <button class="x" data-close aria-label="Close menu"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13"/></svg></button>
     </div>
     <nav class="menu__links" aria-label="Mobile">
-      <a href="/profile.html" style="--i:0; color:var(--champagne);">My Profile & Orders</a>
+      <a href="/profile" style="--i:0; color:var(--champagne);">My Profile & Orders</a>
       <a href="/clothing-catalog" style="--i:1; color:var(--champagne);">Clothing Catalog</a>
       <a href="#about" style="--i:2" data-close>About</a>
       <a href="#contact" style="--i:3" data-close>Contact</a>
@@ -675,21 +658,59 @@ dialog[open]::backdrop{animation:fade .6s var(--ease)}
   onScroll();
 
   /* ---------- dialogs ---------- */
-  $$("dialog").forEach(d => {
-    d.addEventListener("click", e => { if (e.target === d) d.close(); });              // click outside
-    $$("[data-close]", d).forEach(b => b.addEventListener("click", () => d.close()));  // Escape is native
-  });
-  const notify = $("#notify"), form = $("#form"), email = $("#email"), msg = $("#emailMsg");
+  const notify = $("#notify"), notifySheet = $(".sheet", notify), form = $("#form"), email = $("#email"), msg = $("#emailMsg");
   const formWrap = $("#notifyForm"), done = $("#notifyDone"), submit = $("#submit"), submitLabel = $("#submitLabel");
+  let notifyCloseTimer = null;
+
+  function closeNotify() {
+    if (!notify.open || notify.classList.contains("is-closing")) return;
+    if (reduce) {
+      notify.close();
+      return;
+    }
+    notify.classList.add("is-closing");
+    let finished = false;
+    const finalize = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(notifyCloseTimer);
+      notifySheet?.removeEventListener("animationend", onAnimEnd);
+      notify.classList.remove("is-closing");
+      if (notify.open) notify.close();
+    };
+    const onAnimEnd = e => {
+      if (e.target === notifySheet && e.animationName === "notify-sheet-out") finalize();
+    };
+    notifySheet?.addEventListener("animationend", onAnimEnd);
+    notifyCloseTimer = setTimeout(finalize, 400);
+  }
+
+  $$("dialog").forEach(d => {
+    const closeFn = d === notify ? closeNotify : () => d.close();
+    d.addEventListener("click", e => { if (e.target === d) closeFn(); });              // click outside
+    $$("[data-close]", d).forEach(b => b.addEventListener("click", closeFn));
+  });
+
+  // Intercept Escape key on #notify so closing plays the soft exit animation
+  notify.addEventListener("cancel", e => {
+    if (reduce) return;
+    e.preventDefault();
+    closeNotify();
+  });
+
   const setState = s => { form.dataset.state = s; submit.disabled = s === "loading"; submitLabel.textContent = s === "loading" ? "Sending" : "Notify Me"; };
   const fail = text => { msg.textContent = text; email.setAttribute("aria-invalid", "true"); setState("error"); email.focus(); };
 
   $$("[data-open-notify]").forEach(b => b.addEventListener("click", e => {
     e.preventDefault();
+    clearTimeout(notifyCloseTimer);
+    notify.classList.remove("is-closing");
+    done.classList.remove("is-revealed");
     formWrap.hidden = false; done.hidden = true; msg.textContent = ""; email.removeAttribute("aria-invalid"); setState("idle");
     $("#previewNote").hidden = !!CONFIG.SUBSCRIBE_ENDPOINT || !CONFIG.PREVIEW_MODE;
     if ($("#menu").open) $("#menu").close();
-    notify.showModal(); email.focus();
+    if (!notify.open) notify.showModal();
+    email.focus({ preventScroll: true });
   }));
   email.addEventListener("input", () => { if (form.dataset.state === "error") { msg.textContent = ""; email.removeAttribute("aria-invalid"); setState("idle"); } });
 
@@ -717,7 +738,13 @@ dialog[open]::backdrop{animation:fade .6s var(--ease)}
     msg.textContent = ""; email.removeAttribute("aria-invalid"); setState("loading");
     try {
       await subscribe(v);
-      form.reset(); setState("idle"); formWrap.hidden = true; done.hidden = false; done.focus();
+      form.reset(); setState("idle");
+      formWrap.hidden = true;
+      done.classList.remove("is-revealed");
+      done.hidden = false;
+      void done.offsetWidth;
+      done.classList.add("is-revealed");
+      done.focus({ preventScroll: true });
     } catch (err) {
       fail(err.message === "closed"
         ? "The list is not open yet. Write to " + CONFIG.EMAIL + " and we will add you."
@@ -803,147 +830,5 @@ dialog[open]::backdrop{animation:fade .6s var(--ease)}
 
 <!-- Vastra Cart Engine -->
 <script src="/vastra-cart.js"></script>
-
-<!-- Festive Collection Interactive Showcase Controller -->
-<script>
-(function() {
-  const gridEl = document.getElementById('festiveProductsGrid');
-  const tabsContainer = document.getElementById('festiveTabs');
-  let festiveProducts = [];
-  let currentCategory = 'all';
-
-  function formatPrice(num) {
-    return '₹' + Number(num).toLocaleString('en-IN');
-  }
-
-  async function loadFestiveProducts() {
-    try {
-      const res = await fetch('/api/festive/products');
-      const data = await res.json();
-      if (data.success && data.products && data.products.length) {
-        festiveProducts = data.products;
-      }
-    } catch (e) {
-      console.warn('Using embedded festive data', e);
-    }
-    renderGrid();
-  }
-
-  function renderGrid() {
-    if (!gridEl) return;
-    const filtered = currentCategory === 'all' 
-      ? festiveProducts 
-      : festiveProducts.filter(p => p.category.toLowerCase() === currentCategory.toLowerCase());
-
-    if (!filtered.length) {
-      gridEl.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align:center; padding: 40px; color: var(--beige);">
-          <p class="serif-it" style="font-size:1.2rem; color:var(--ivory);">No ensembles found in this category.</p>
-        </div>
-      `;
-      return;
-    }
-
-    gridEl.innerHTML = filtered.map(p => {
-      const saveAmount = p.mrp ? (p.mrp - p.price) : 0;
-      return `
-        <article class="festive-card" data-product-id="${p.id}">
-          <div class="festive-card__media">
-            <img class="festive-card__img" src="${p.image}" alt="${p.name}" loading="lazy">
-            ${p.badge ? `<span class="festive-card__badge">${p.badge}</span>` : ''}
-          </div>
-          <div class="festive-card__content">
-            <span class="festive-card__cat">${p.category} &bull; ${p.code}</span>
-            <h3 class="festive-card__title">${p.name}</h3>
-            
-            <div class="festive-card__price-row">
-              <span class="festive-card__price">${formatPrice(p.price)}</span>
-              ${p.mrp ? `<span class="festive-card__mrp">${formatPrice(p.mrp)}</span>` : ''}
-              ${saveAmount > 0 ? `<span class="festive-card__save">Save ${formatPrice(saveAmount)}</span>` : ''}
-            </div>
-
-            <div class="festive-sizes-wrap">
-              <span class="festive-sizes-label">Select Standard Size:</span>
-              <div class="festive-size-chips">
-                ${(p.sizes || ['36', '38', '40', '42', '44', '46', 'Custom Fit']).map((sz, idx) => `
-                  <button type="button" class="size-chip ${sz === '40' ? 'active' : ''}" data-size="${sz}">${sz}</button>
-                `).join('')}
-              </div>
-            </div>
-
-            <div class="festive-card__actions">
-              <button type="button" class="card-add-bag-btn" data-add-bag="${p.id}">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-                <span>Add to Bag</span>
-              </button>
-              <a href="https://wa.me/919440209898?text=${encodeURIComponent('Hello Vastra Atelier, I would like to enquire about ' + p.name + ' (' + p.code + ') in size 40. Price: ' + formatPrice(p.price))}" target="_blank" rel="noopener noreferrer" class="card-wa-btn" data-wa-link="${p.id}" aria-label="Enquire via WhatsApp">
-                <svg viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.03 14.69 2 12.04 2M12.05 3.67C14.25 3.67 16.31 4.53 17.87 6.09C19.42 7.65 20.28 9.72 20.28 11.92C20.28 16.46 16.58 20.15 12.04 20.15C10.56 20.15 9.11 19.76 7.85 19L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.8 13.47 3.8 11.91C3.81 7.37 7.5 3.67 12.05 3.67M9.11 7.44C8.95 7.44 8.68 7.5 8.46 7.74C8.24 7.98 7.62 8.56 7.62 9.73C7.62 10.9 8.47 12.03 8.6 12.2C8.73 12.37 10.28 14.75 12.65 15.77C14.62 16.62 15.02 16.45 15.46 16.41C15.9 16.37 16.88 15.83 17.08 15.26C17.28 14.7 17.28 14.21 17.22 14.11C17.16 14.01 17.01 13.95 16.78 13.84C16.55 13.72 15.43 13.17 15.22 13.1C15.01 13.02 14.86 12.98 14.71 13.21C14.56 13.44 14.13 13.95 14 14.1C13.87 14.25 13.74 14.27 13.51 14.16C13.28 14.04 12.54 13.8 11.66 13.02C10.98 12.41 10.52 11.66 10.39 11.43C10.26 11.2 10.37 11.08 10.49 10.96C10.6 10.86 10.73 10.68 10.85 10.54C10.97 10.4 11.01 10.29 11.09 10.14C11.17 9.99 11.13 9.86 11.07 9.74C11.01 9.63 10.56 8.52 10.37 8.06C10.19 7.62 10 7.68 9.86 7.67C9.73 7.67 9.58 7.66 9.42 7.66C9.27 7.66 9.11 7.44 9.11 7.44Z"/></svg>
-              </a>
-            </div>
-          </div>
-        </article>
-      `;
-    }).join('');
-
-    // Attach size selection & Add to Bag handlers
-    gridEl.querySelectorAll('.festive-card').forEach(card => {
-      const pid = card.dataset.productId;
-      const product = festiveProducts.find(p => p.id === pid);
-      if (!product) return;
-
-      let selectedSize = '40';
-      const sizeChips = card.querySelectorAll('.size-chip');
-      const waBtn = card.querySelector('[data-wa-link]');
-
-      sizeChips.forEach(chip => {
-        chip.addEventListener('click', (e) => {
-          sizeChips.forEach(c => c.classList.remove('active'));
-          chip.classList.add('active');
-          selectedSize = chip.dataset.size;
-
-          // Update WhatsApp link text with chosen size
-          if (waBtn) {
-            const txt = `Hello Vastra Atelier, I would like to enquire about ${product.name} (${product.code}) in size ${selectedSize}. Price: ${formatPrice(product.price)}`;
-            waBtn.href = `https://wa.me/919440209898?text=${encodeURIComponent(txt)}`;
-          }
-        });
-      });
-
-      const addBtn = card.querySelector('[data-add-bag]');
-      if (addBtn) {
-        addBtn.addEventListener('click', () => {
-          if (window.VastraCart) {
-            window.VastraCart.add(product, selectedSize, 1);
-            const span = addBtn.querySelector('span');
-            if (span) {
-              const orig = span.textContent;
-              span.textContent = 'Added to Bag ✓';
-              setTimeout(() => { span.textContent = orig; }, 1800);
-            }
-            // Trigger floating pill open or direct drawer open
-            const pill = document.getElementById('floatingCartPill');
-            if (pill) pill.click();
-          }
-        });
-      }
-    });
-  }
-
-  // Bind category tabs
-  if (tabsContainer) {
-    tabsContainer.querySelectorAll('.festive-tab-btn').forEach(btn => {
-      btn.addEventListener('click', (e) => {
-        tabsContainer.querySelectorAll('.festive-tab-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentCategory = btn.dataset.cat;
-        renderGrid();
-      });
-    });
-  }
-
-  // Initialize
-  loadFestiveProducts();
-})();
-</script>
 
 </body></html>

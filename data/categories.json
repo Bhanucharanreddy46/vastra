@@ -16,7 +16,7 @@
     ],
     "displayOrder": 1,
     "featuredImage": "/catalog-images/vas-bsh-001.jpg",
-    "productCount": 14,
+    "productCount": 0,
     "isFeatured": true,
     "tags": ["Coordinated Sets", "Matching Palette", "Zardozi Florals", "Silk & Chiffon", "Royal Couples"],
     "metadata": {
@@ -49,7 +49,7 @@
     ],
     "displayOrder": 2,
     "featuredImage": "/catalog-images/vas-wed-001.jpg",
-    "productCount": 14,
+    "productCount": 0,
     "isFeatured": true,
     "tags": ["Bridal Lehenga", "Heritage Velvet", "Raw Silk", "Antique Zardozi", "Veiled Dupatta"],
     "metadata": {
@@ -82,7 +82,7 @@
     ],
     "displayOrder": 3,
     "featuredImage": "/catalog-images/vas-wed-002.jpg",
-    "productCount": 12,
+    "productCount": 0,
     "isFeatured": true,
     "tags": ["Royal Sherwani", "Bandhgala", "Tuxedo", "Pichwai Silk", "Chikankari"],
     "metadata": {
@@ -115,7 +115,7 @@
     ],
     "displayOrder": 4,
     "featuredImage": "/catalog-images/vas-hwc-001.jpg",
-    "productCount": 5,
+    "productCount": 0,
     "isFeatured": false,
     "tags": ["Sharara Set", "Pre-draped Saree", "Banarasi Brocade", "Mirror-work", "Festive Drapes"],
     "metadata": {
@@ -146,7 +146,7 @@
     ],
     "displayOrder": 5,
     "featuredImage": "/catalog-images/vas-hwc-002.jpg",
-    "productCount": 5,
+    "productCount": 0,
     "isFeatured": false,
     "tags": ["Kurta Set", "Silk Bundi", "Nehru Jacket", "Chanderi Silk", "Festive Elegance"],
     "metadata": {
@@ -177,7 +177,7 @@
     ],
     "displayOrder": 6,
     "featuredImage": "/catalog-images/vas-wed-003.jpg",
-    "productCount": 5,
+    "productCount": 0,
     "isFeatured": false,
     "tags": ["Junior Lehenga", "Tulle Frock", "Pattu Pavada", "Hypoallergenic Silk", "Comfort Fit"],
     "metadata": {
@@ -209,7 +209,7 @@
     ],
     "displayOrder": 7,
     "featuredImage": "/catalog-images/vas-wed-004.jpg",
-    "productCount": 6,
+    "productCount": 0,
     "isFeatured": false,
     "tags": ["Junior Sherwani", "Boys Kurta Jacket", "Mini Bandhgala", "Tuxedo", "Festive Junior"],
     "metadata": {
@@ -238,7 +238,7 @@
     ],
     "displayOrder": 8,
     "featuredImage": "/catalog-images/vas-nam-001.jpg",
-    "productCount": 3,
+    "productCount": 0,
     "isFeatured": false,
     "tags": ["Infant Frock", "Cradle Ceremony Gown", "Organic Silk", "Pure Cotton Lining", "Baby Couture"],
     "metadata": {
@@ -267,7 +267,7 @@
     ],
     "displayOrder": 9,
     "featuredImage": "/catalog-images/vas-nam-002.jpg",
-    "productCount": 2,
+    "productCount": 0,
     "isFeatured": false,
     "tags": ["Infant Bandhgala", "Baby Dhoti Kurta", "Cradle Attire", "Soft Velvet", "Milestone Outfit"],
     "metadata": {

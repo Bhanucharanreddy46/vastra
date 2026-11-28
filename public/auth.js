@@ -9,6 +9,7 @@
 
   const STORAGE_KEY = 'vastra_patron_session';
   const GOOGLE_CLIENT_ID = '131666702323-3a97a7nnfrkmg7avg5stc8c75i8f09bs.apps.googleusercontent.com';
+  const CHIEF_CURATOR_EMAIL = 'kmbhanucharanreddy@gmail.com';
 
   const VastraAuth = {
     user: null,
@@ -393,8 +394,74 @@
       });
     },
 
+    isChiefCurator() {
+      return !!(this.user && typeof this.user.email === 'string' && this.user.email.trim().toLowerCase() === CHIEF_CURATOR_EMAIL);
+    },
+
+    syncAdminLinks() {
+      const existingFooterLink = document.getElementById('footerAtelierAdminLink');
+      const existingProfileLink = document.getElementById('profileAtelierAdminLink');
+
+      if (!this.isChiefCurator()) {
+        if (existingFooterLink) existingFooterLink.remove();
+        if (existingProfileLink) existingProfileLink.remove();
+        return;
+      }
+
+      // 1. Subtle footer link on Homepage (.foot__legal) or Catalog (#catalogFooterLinks)
+      if (!existingFooterLink) {
+        const homeFooterLegal = document.querySelector('.foot__legal');
+        const catalogFooterLinks = document.getElementById('catalogFooterLinks');
+
+        if (homeFooterLegal) {
+          const link = document.createElement('a');
+          link.id = 'footerAtelierAdminLink';
+          link.href = '/admin';
+          link.className = 'u';
+          link.textContent = 'Atelier Admin';
+          link.style.cssText = 'font-size:.6875rem; letter-spacing:.3em; text-transform:uppercase; color:var(--champagne, #D9C7A3); opacity:0.82;';
+          homeFooterLegal.appendChild(link);
+        } else if (catalogFooterLinks) {
+          const link = document.createElement('a');
+          link.id = 'footerAtelierAdminLink';
+          link.href = '/admin';
+          link.textContent = 'Atelier Admin';
+          link.style.cssText = 'color:var(--champagne, #D9C7A3); opacity:0.85;';
+          catalogFooterLinks.appendChild(link);
+        }
+      }
+
+      // 2. Subtle Profile header badge/link on /profile
+      if (window.location.pathname.startsWith('/profile') && !existingProfileLink) {
+        const profileActions = document.querySelector('.profile-header-actions');
+        if (profileActions) {
+          const adminBadge = document.createElement('a');
+          adminBadge.id = 'profileAtelierAdminLink';
+          adminBadge.href = '/admin';
+          adminBadge.className = 'patron-nav-btn';
+          adminBadge.setAttribute('aria-label', 'Open Atelier Admin Console');
+          adminBadge.style.cssText = 'border-color:rgba(217,199,163,0.45); color:#D9C7A3; text-decoration:none;';
+          adminBadge.innerHTML = `
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+            <span>Atelier Admin</span>
+          `;
+          const openCartBtn = profileActions.querySelector('#openCartBtn');
+          if (openCartBtn) {
+            profileActions.insertBefore(adminBadge, openCartBtn);
+          } else {
+            profileActions.prepend(adminBadge);
+          }
+        }
+      }
+    },
+
     updateNavUI() {
+      this.syncAdminLinks();
       if (!this.user) return;
+      if (window.location.pathname.startsWith('/profile')) return;
 
       const initial = (this.user.name || this.user.email || 'V').charAt(0).toUpperCase();
 
@@ -403,7 +470,7 @@
       if (navActions && !document.getElementById('navPatronProfileBtn')) {
         const profileBtn = document.createElement('a');
         profileBtn.id = 'navPatronProfileBtn';
-        profileBtn.href = '/profile.html';
+        profileBtn.href = '/profile';
         profileBtn.className = 'patron-nav-btn';
         profileBtn.innerHTML = `
           <span class="patron-nav-avatar">${initial}</span>
@@ -416,17 +483,6 @@
         } else {
           navActions.prepend(profileBtn);
         }
-      }
-
-      // Also ensure nav links have "My Profile"
-      const navLinks = document.querySelector('.nav__links') || document.querySelector('.header__nav');
-      if (navLinks && !navLinks.querySelector('a[href="/profile.html"]')) {
-        const link = document.createElement('a');
-        link.href = '/profile.html';
-        link.className = 'u';
-        link.textContent = 'My Profile';
-        link.style.color = 'var(--champagne, #D9C7A3)';
-        navLinks.appendChild(link);
       }
     }
   };

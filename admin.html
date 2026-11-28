@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Atelier Admin Console | Vastra</title>
+  <meta name="description" content="Restricted Vastra Atelier administration console for Chief Curator operations.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#11100E">
+
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,400&family=IBM+Plex+Mono:wght@400;500&family=Jost:wght@300;400;500;600&display=swap">
+  <link rel="stylesheet" href="/admin.css">
+</head>
+<body>
+  <!-- Zero-Leakage Gate Container: Only rendered gate markup exists prior to verified Chief Curator auth -->
+  <div id="adminGateContainer" class="admin-gate" role="main" aria-live="polite">
+    <div class="admin-gate__panel">
+      <div class="admin-gate__brand">Vastra</div>
+      <p class="admin-gate__kicker">Atelier Governance Chamber</p>
+      <div class="admin-gate__rule"></div>
+      <h1 class="admin-gate__title">Verifying Chief Curator Access</h1>
+      <p class="admin-gate__subtitle">Checking server authorization status...</p>
+    </div>
+  </div>
+
+  <!-- Authenticated Dashboard Mount Point: Remains completely empty until backend token verification succeeds -->
+  <div id="adminWorkspaceMount" hidden></div>
+
+  <!-- Toast feedback container -->
+  <div id="adminToast" class="admin-toast" role="status" aria-live="polite"></div>
+
+  <!-- Print-only Tailoring Slip container -->
+  <div id="tailoringSlipPrintRoot" aria-hidden="true"></div>
+
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script type="module" src="/admin-firebase.js"></script>
+  <script src="/admin.js"></script>
+</body>
+</html>

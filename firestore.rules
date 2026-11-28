@@ -1,96 +1,254 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 1. Default-deny catch-all
+    // 1. Default-deny catch-all (Global Safety Net)
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Helper functions
+    // ================= GLOBAL HARDENED PRIMITIVES =================
     function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
     }
 
     function isSignedIn() {
       return request.auth != null;
     }
 
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Chief Curator check (zero DB reads; safe for list rules & anti-spoofing with email_verified)
+    function isChiefCurator() {
+      return isVerifiedUser() && request.auth.token.email == "kmbhanucharanreddy@gmail.com";
+    }
+
     function isAdmin() {
-      return isSignedIn() && (
-        request.auth.token.email == "kmbhanucharanreddy@gmail.com" ||
+      return isChiefCurator() || (
+        isVerifiedUser() &&
         exists(/databases/$(database)/documents/admins/$(request.auth.uid))
       );
     }
 
-    function isValidCategory(data) {
+    // ================= VALIDATION BLUEPRINTS =================
+    function isValidCategory(data, categoryId) {
       return data.keys().hasAll(['id', 'name', 'slug', 'description', 'gender', 'displayOrder']) &&
-        data.id is string && isValidId(data.id) &&
-        data.name is string && data.name.size() <= 100 &&
-        data.slug is string && data.slug.size() <= 100 &&
+        data.keys().hasOnly([
+          'id', 'name', 'slug', 'description', 'gender', 'applicableOccasions',
+          'displayOrder', 'featuredImage', 'productCount', 'isFeatured', 'tags',
+          'metadata', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && isValidId(data.id) && data.id == categoryId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 100 && data.slug.matches('^[a-z0-9\\-]+$') &&
         data.description is string && data.description.size() <= 1000 &&
-        data.gender in ['Couples', 'Women', 'Men', 'Kids', 'Unisex'] &&
-        data.displayOrder is number;
+        data.gender is string && data.gender.size() <= 50 && data.gender in ['Couples', 'Women', 'Men', 'Kids', 'Unisex'] &&
+        data.displayOrder is number &&
+        (!('featuredImage' in data) || (data.featuredImage is string && data.featuredImage.size() <= 500)) &&
+        (!('productCount' in data) || data.productCount is number) &&
+        (!('isFeatured' in data) || data.isFeatured is bool) &&
+        (!('applicableOccasions' in data) || (data.applicableOccasions is list && data.applicableOccasions.size() <= 20 && (data.applicableOccasions.size() == 0 || data.applicableOccasions[0] is string))) &&
+        (!('tags' in data) || (data.tags is list && data.tags.size() <= 20 && (data.tags.size() == 0 || data.tags[0] is string))) &&
+        (!('metadata' in data) || data.metadata is map) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
     }
 
-    function isValidProduct(data) {
+    function isValidProduct(data, productId) {
       return data.keys().hasAll(['id', 'code', 'name', 'category', 'categoryId', 'occasion', 'price', 'image', 'published']) &&
-        data.id is string && isValidId(data.id) &&
-        data.code is string && data.code.size() <= 64 &&
-        data.name is string && data.name.size() <= 200 &&
-        data.category is string && data.category.size() <= 100 &&
+        data.keys().hasOnly([
+          'id', 'code', 'name', 'category', 'categoryId', 'occasion', 'gender',
+          'description', 'fabric', 'price', 'pricingType', 'currency', 'basePrice',
+          'colors', 'sizes', 'availableColors', 'image', 'fullPageImage',
+          'sourceCatalog', 'sourceCatalogName', 'sourceCatalogId', 'sourcePage',
+          'pageFile', 'crop', 'published', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && isValidId(data.id) && data.id == productId &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 64 && data.code.matches('^[A-Z0-9\\-]+$') &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
         data.categoryId is string && isValidId(data.categoryId) &&
-        data.occasion is string && data.occasion.size() <= 100 &&
+        data.occasion is string && data.occasion.size() >= 1 && data.occasion.size() <= 100 &&
         data.price is string && data.price.size() <= 120 &&
         data.image is string && data.image.size() <= 500 &&
-        data.published is bool;
+        data.published is bool &&
+        (!('gender' in data) || (data.gender is string && data.gender.size() <= 50 && data.gender in ['Couples', 'Women', 'Men', 'Kids', 'Unisex'])) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 1500)) &&
+        (!('fabric' in data) || (data.fabric is string && data.fabric.size() <= 500)) &&
+        (!('pricingType' in data) || (data.pricingType is string && data.pricingType.size() <= 32 && data.pricingType in ['bespoke', 'fixed', 'range', 'starting_at'])) &&
+        (!('currency' in data) || (data.currency is string && data.currency.size() <= 10)) &&
+        (!('basePrice' in data) || data.basePrice is number) &&
+        (!('colors' in data) || (data.colors is list && data.colors.size() <= 20 && (data.colors.size() == 0 || data.colors[0] is string))) &&
+        (!('sizes' in data) || (data.sizes is list && data.sizes.size() <= 20 && (data.sizes.size() == 0 || data.sizes[0] is string))) &&
+        (!('availableColors' in data) || (data.availableColors is list && data.availableColors.size() <= 20 && (data.availableColors.size() == 0 || data.availableColors[0] is string))) &&
+        (!('fullPageImage' in data) || (data.fullPageImage is string && data.fullPageImage.size() <= 500)) &&
+        (!('sourceCatalog' in data) || (data.sourceCatalog is string && data.sourceCatalog.size() <= 200)) &&
+        (!('sourceCatalogName' in data) || (data.sourceCatalogName is string && data.sourceCatalogName.size() <= 200)) &&
+        (!('sourceCatalogId' in data) || (data.sourceCatalogId is string && data.sourceCatalogId.size() <= 128)) &&
+        (!('sourcePage' in data) || data.sourcePage is number) &&
+        (!('pageFile' in data) || (data.pageFile is string && data.pageFile.size() <= 200)) &&
+        (!('crop' in data) || data.crop is map) &&
+        (!('featured' in data) || data.featured is bool) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+        (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
     }
 
-    function isValidCatalog(data) {
+    function isValidCatalog(data, catalogId) {
       return data.keys().hasAll(['id', 'title', 'occasion', 'filename', 'url', 'coverImage', 'pageCount']) &&
-        data.id is string && isValidId(data.id) &&
-        data.title is string && data.title.size() <= 200 &&
-        data.occasion is string && data.occasion.size() <= 100 &&
-        data.filename is string && data.filename.size() <= 200 &&
-        data.url is string && data.url.size() <= 500 &&
-        data.coverImage is string && data.coverImage.size() <= 500 &&
-        data.pageCount is number;
+        data.keys().hasOnly([
+          'id', 'title', 'occasion', 'filename', 'url', 'coverImage',
+          'previewPage', 'pageCount', 'description', 'tags', 'productCount',
+          'published', 'createdAt'
+        ]) &&
+        data.id is string && isValidId(data.id) && data.id == catalogId &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.occasion is string && data.occasion.size() >= 1 && data.occasion.size() <= 100 &&
+        data.filename is string && data.filename.size() >= 1 && data.filename.size() <= 200 &&
+        data.url is string && data.url.size() >= 1 && data.url.size() <= 500 &&
+        data.coverImage is string && data.coverImage.size() >= 1 && data.coverImage.size() <= 500 &&
+        data.pageCount is number &&
+        (!('previewPage' in data) || (data.previewPage is string && data.previewPage.size() <= 500)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+        (!('tags' in data) || (data.tags is list && data.tags.size() <= 20 && (data.tags.size() == 0 || data.tags[0] is string))) &&
+        (!('productCount' in data) || data.productCount is number) &&
+        (!('published' in data) || data.published is bool) &&
+        (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64));
     }
 
-    function isValidInquiry(data) {
+    function isValidInquiry(data, inquiryId) {
       return data.keys().hasAll(['id', 'customerName', 'status', 'createdAt']) &&
-        data.id is string && isValidId(data.id) &&
-        data.customerName is string && data.customerName.size() <= 200 &&
-        data.status in ['New', 'Contacted', 'Completed', 'Archived'];
+        data.keys().hasOnly([
+          'id', 'customerName', 'contactNumber', 'email', 'productId',
+          'productName', 'productCode', 'requestedSize', 'requestedColor',
+          'message', 'status', 'createdAt'
+        ]) &&
+        data.id is string && isValidId(data.id) && data.id == inquiryId &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 200 &&
+        (!('contactNumber' in data) || (data.contactNumber is string && data.contactNumber.size() <= 50)) &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 100)) &&
+        (!('productId' in data) || (data.productId is string && data.productId.size() <= 128)) &&
+        (!('productName' in data) || (data.productName is string && data.productName.size() <= 200)) &&
+        (!('productCode' in data) || (data.productCode is string && data.productCode.size() <= 64)) &&
+        (!('requestedSize' in data) || (data.requestedSize is string && data.requestedSize.size() <= 50)) &&
+        (!('requestedColor' in data) || (data.requestedColor is string && data.requestedColor.size() <= 100)) &&
+        (!('message' in data) || (data.message is string && data.message.size() <= 2000)) &&
+        data.status is string && data.status.size() <= 32 && data.status in ['New', 'Contacted', 'Completed', 'Archived'] &&
+        data.createdAt is string && data.createdAt.size() <= 64;
     }
 
-    // 2. Categories: Public read for showroom filtering, admin-only writes
+    function isValidAuditLog(data, logId) {
+      return data.keys().hasAll([
+          'id', 'userEmail', 'actorUid', 'action', 'category',
+          'outcome', 'target', 'detail', 'source', 'timestamp'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userEmail', 'actorUid', 'action', 'category',
+          'outcome', 'target', 'detail', 'source', 'timestamp'
+        ]) &&
+        data.id is string && isValidId(data.id) && data.id == logId &&
+        data.userEmail is string && data.userEmail.size() >= 5 && data.userEmail.size() <= 254 &&
+        data.userEmail == request.auth.token.email &&
+        data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+        data.actorUid == request.auth.uid &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 64 &&
+        data.action in [
+          'LOGIN',
+          'LOGOUT',
+          'SESSION_TIMEOUT',
+          'ORDER_STAGE_UPDATED',
+          'INVENTORY_CREATED',
+          'INVENTORY_UPDATED',
+          'INVENTORY_TOGGLED',
+          'INQUIRY_UPDATED',
+          'AUDIT_LOG_PRUNED'
+        ] &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 32 &&
+        data.category in ['AUTH', 'ORDER', 'INVENTORY', 'INQUIRY', 'SYSTEM'] &&
+        data.outcome is string && data.outcome.size() >= 1 && data.outcome.size() <= 32 &&
+        data.outcome in ['SUCCESS', 'GRANTED', 'DENIED', 'ERROR'] &&
+        data.target is string && data.target.size() <= 160 &&
+        data.detail is string && data.detail.size() <= 1000 &&
+        data.source is string && data.source.size() <= 64 && data.source == 'admin-console' &&
+        data.timestamp is timestamp && data.timestamp == request.time;
+    }
+
+    // ================= COLLECTION RULES =================
+
+    // 2. Categories: Public read for showroom filtering, verified admin-only writes
     match /categories/{categoryId} {
-      allow get, list: if true;
-      allow create: if isValidId(categoryId) && isAdmin() && isValidCategory(request.resource.data);
-      allow update: if isValidId(categoryId) && isAdmin() && isValidCategory(request.resource.data);
-      allow delete: if isValidId(categoryId) && isAdmin();
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create: if isVerifiedUser() && isValidId(categoryId) && isValidCategory(incoming(), categoryId) && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(categoryId) && isValidCategory(incoming(), categoryId) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'slug', 'description', 'gender', 'applicableOccasions',
+          'displayOrder', 'featuredImage', 'productCount', 'isFeatured', 'tags',
+          'metadata', 'updatedAt'
+        ]) && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(categoryId) && isAdmin();
     }
 
-    // 3. Products: Public read for showroom collection, admin-only writes
+    // 3. Products: Public read for showroom collection, verified admin-only writes
     match /products/{productId} {
-      allow get, list: if true;
-      allow create: if isValidId(productId) && isAdmin() && isValidProduct(request.resource.data);
-      allow update: if isValidId(productId) && isAdmin() && isValidProduct(request.resource.data);
-      allow delete: if isValidId(productId) && isAdmin();
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isVerifiedUser() && isValidId(productId) && isValidProduct(incoming(), productId) && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(productId) && isValidProduct(incoming(), productId) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'code', 'name', 'category', 'categoryId', 'occasion', 'gender',
+          'description', 'fabric', 'price', 'pricingType', 'currency', 'basePrice',
+          'colors', 'sizes', 'availableColors', 'image', 'fullPageImage',
+          'sourceCatalog', 'sourceCatalogName', 'sourceCatalogId', 'sourcePage',
+          'pageFile', 'crop', 'published', 'featured', 'updatedAt'
+        ]) && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(productId) && isAdmin();
     }
 
-    // 4. Catalogs: Public read for lookbook downloads, admin-only writes
+    // 4. Catalogs: Public read for lookbook metadata, verified admin-only writes
     match /catalogs/{catalogId} {
-      allow get, list: if true;
-      allow create: if isValidId(catalogId) && isAdmin() && isValidCatalog(request.resource.data);
-      allow update: if isValidId(catalogId) && isAdmin() && isValidCatalog(request.resource.data);
-      allow delete: if isValidId(catalogId) && isAdmin();
+      allow get: if isValidId(catalogId);
+      allow list: if true;
+      allow create: if isVerifiedUser() && isValidId(catalogId) && isValidCatalog(incoming(), catalogId) && isAdmin();
+      allow update: if isVerifiedUser() && isValidId(catalogId) && isValidCatalog(incoming(), catalogId) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'occasion', 'filename', 'url', 'coverImage',
+          'previewPage', 'pageCount', 'description', 'tags', 'productCount',
+          'published'
+        ]) && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(catalogId) && isAdmin();
     }
 
-    // 5. Inquiries: Public create with schema validation, admin-only management
+    // 5. Inquiries: Public create with schema validation, Chief Curator-only management (PII isolated)
     match /inquiries/{inquiryId} {
-      allow create: if isValidId(inquiryId) && isValidInquiry(request.resource.data);
-      allow get, list, update, delete: if isAdmin();
+      allow create: if isValidId(inquiryId) && isValidInquiry(incoming(), inquiryId) && incoming().status == 'New';
+      allow get: if isChiefCurator() && isValidId(inquiryId);
+      allow list: if isChiefCurator() && resource.data.status in ['New', 'Contacted', 'Completed', 'Archived'];
+      allow update: if isChiefCurator() && isValidId(inquiryId) && isValidInquiry(incoming(), inquiryId) &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isChiefCurator() && isValidId(inquiryId);
+    }
+
+    // 6. Audit Logs: Chief Curator-only read/list/create/delete, strict server timestamp & zero in-place updates
+    match /audit_logs/{logId} {
+      allow get: if isChiefCurator() && isValidId(logId);
+      allow list: if isChiefCurator() && resource.data.userEmail == request.auth.token.email;
+      allow create: if isChiefCurator() && isValidId(logId) && isValidAuditLog(incoming(), logId);
+      allow update: if false;
+      allow delete: if isChiefCurator() && isValidId(logId);
     }
   }
 }
