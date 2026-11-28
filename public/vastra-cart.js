@@ -408,10 +408,19 @@
     const count = CartStore.count();
     const subtotal = CartStore.subtotal();
 
-    // Update Nav Badges across page
-    document.querySelectorAll('.cart-count-badge').forEach(el => {
+    // Update Nav Badges across page (never touching wishlist badges)
+    document.querySelectorAll('.cart-count-badge:not(.wishlist-count-badge), #cartCountBadge').forEach(el => {
       el.textContent = String(count);
+      if (el.hasAttribute('data-hide-zero')) {
+        el.hidden = count === 0;
+      }
     });
+    const cartBtn = document.getElementById('openCartBtn');
+    if (cartBtn) {
+      const cartLabel = count > 0 ? `Shopping Bag (${count} ${count === 1 ? 'item' : 'items'})` : 'Shopping Bag';
+      cartBtn.setAttribute('aria-label', cartLabel);
+      cartBtn.setAttribute('title', cartLabel);
+    }
 
     if (headCountEl) headCountEl.textContent = `(${count})`;
     if (subtotalEl) subtotalEl.textContent = formatINR(subtotal);

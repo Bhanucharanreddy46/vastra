@@ -55,6 +55,7 @@ const INQUIRIES_FILE = path.join(__dirname, 'data', 'inquiries.json');
 const REPORT_FILE = path.join(__dirname, 'data', 'import_report.json');
 const ADMIN_AUDIT_FILE = path.join(__dirname, 'data', 'admin_audit_log.json');
 const ADMIN_CRED_FILE = path.join(__dirname, 'data', 'admin_credentials.json');
+const RAW_MATERIALS_FILE = path.join(__dirname, 'data', 'raw_materials.json');
 const FIREBASE_CONFIG_FILE = path.join(__dirname, 'firebase-applet-config.json');
 
 function loadFirebaseAppletConfig() {
@@ -86,7 +87,114 @@ const ADMIN_IDLE_TIMEOUT_MS = 15 * 60 * 1000;       // 15 minutes inactivity tim
 const ADMIN_ABSOLUTE_TIMEOUT_MS = 2 * 60 * 60 * 1000; // 2 hours absolute session cap
 const ADMIN_SESSION_SECRET = process.env.VASTRA_ADMIN_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const VALID_TRACKING_STAGES = ['Placed', 'Atelier Tailoring', 'Dispatched', 'Delivered'];
+const VALID_TAILORING_SUBSTAGES = [
+  'Fabric Sourcing',
+  'Pattern Cutting',
+  'Hand Embroidery / Zardozi',
+  'First Fitting',
+  'Final Finishing & QC'
+];
+const VALID_FITTING_STATUSES = ['Not Required', 'Scheduled', 'Completed'];
+const VALID_PAYMENT_STATUSES = ['Paid in Full', '50% Advance Paid', 'Balance Due'];
+const VALID_COURIER_PARTNERS = ['', 'Blue Dart', 'Delhivery', 'DHL Express', 'Hand Delivery'];
+const VALID_MATERIAL_UNITS = ['meters', 'spools', 'pieces', 'grams', 'rolls'];
 const VALID_INQUIRY_STATUSES = ['New', 'Contacted', 'In Fitting', 'Completed', 'Archived'];
+
+function normalizeOrderRecord(raw) {
+  const order = raw && typeof raw === 'object' ? { ...raw } : {};
+  const amount = Math.max(0, Number(order.amount) || 0);
+  const trackingStage = VALID_TRACKING_STAGES.includes(order.trackingStage)
+    ? order.trackingStage
+    : 'Placed';
+  const assignedArtisan = typeof order.assignedArtisan === 'string' && order.assignedArtisan.trim()
+    ? order.assignedArtisan.trim().slice(0, 120)
+    : 'Unassigned';
+  const tailoringSubStage = VALID_TAILORING_SUBSTAGES.includes(order.tailoringSubStage)
+    ? order.tailoringSubStage
+    : 'Fabric Sourcing';
+  const fittingDate = typeof order.fittingDate === 'string'
+    ? order.fittingDate.trim().slice(0, 32)
+    : '';
+  const fittingStatus = VALID_FITTING_STATUSES.includes(order.fittingStatus)
+    ? order.fittingStatus
+    : 'Not Required';
+
+  let paymentStatus = VALID_PAYMENT_STATUSES.includes(order.paymentStatus)
+    ? order.paymentStatus
+    : 'Paid in Full';
+
+  let advanceAmount;
+  if (typeof order.advanceAmount === 'number' && Number.isFinite(order.advanceAmount)) {
+    advanceAmount = Math.min(amount, Math.max(0, Math.round(order.advanceAmount)));
+  } else if (paymentStatus === 'Paid in Full') {
+    advanceAmount = amount;
+  } else if (paymentStatus === '50% Advance Paid') {
+    advanceAmount = Math.round(amount * 0.5);
+  } else {
+    advanceAmount = 0;
+  }
+
+  let balanceDue;
+  if (typeof order.balanceDue === 'number' && Number.isFinite(order.balanceDue)) {
+    balanceDue = Math.min(amount, Math.max(0, Math.round(order.balanceDue)));
+  } else {
+    balanceDue = Math.max(0, amount - advanceAmount);
+  }
+
+  if (paymentStatus === 'Paid in Full') {
+    advanceAmount = amount;
+    balanceDue = 0;
+  } else if (balanceDue <= 0 && amount > 0) {
+    paymentStatus = 'Paid in Full';
+    advanceAmount = amount;
+    balanceDue = 0;
+  }
+
+  const courierPartner = typeof order.courierPartner === 'string' && VALID_COURIER_PARTNERS.includes(order.courierPartner.trim())
+    ? order.courierPartner.trim()
+    : '';
+  const awbNumber = typeof order.awbNumber === 'string'
+    ? order.awbNumber.trim().slice(0, 100)
+    : '';
+
+  return {
+    ...order,
+    amount,
+    trackingStage,
+    status: trackingStage === 'Delivered' ? 'Completed' : (order.status || 'In Progress'),
+    assignedArtisan,
+    tailoringSubStage,
+    fittingDate,
+    fittingStatus,
+    paymentStatus,
+    advanceAmount,
+    balanceDue,
+    courierPartner,
+    awbNumber,
+    dispatchBalanceOverride: Boolean(order.dispatchBalanceOverride),
+    invoiceNumber: typeof order.invoiceNumber === 'string' ? order.invoiceNumber.trim().slice(0, 64) : ''
+  };
+}
+
+function normalizeMaterialRecord(raw) {
+  const m = raw && typeof raw === 'object' ? raw : {};
+  const quantity = Math.max(0, Math.round((Number(m.quantity) || 0) * 100) / 100);
+  const lowStockThreshold = Math.max(0, Math.round((Number(m.lowStockThreshold) || 0) * 100) / 100);
+  const unit = VALID_MATERIAL_UNITS.includes(m.unit) ? m.unit : 'meters';
+  return {
+    id: String(m.id || '').trim().slice(0, 128),
+    sku: String(m.sku || '').trim().toUpperCase().slice(0, 64),
+    name: String(m.name || '').trim().slice(0, 160),
+    category: String(m.category || 'Silk Fabrics').trim().slice(0, 80),
+    quantity,
+    unit,
+    lowStockThreshold,
+    supplier: String(m.supplier || '').trim().slice(0, 160),
+    isLowStock: quantity < lowStockThreshold,
+    updatedBy: String(m.updatedBy || ADMIN_WHITELIST_EMAIL).trim().slice(0, 254),
+    updatedAt: m.updatedAt || new Date().toISOString()
+  };
+}
 
 // Active server-side admin sessions keyed by unique jti
 const activeAdminSessions = new Map();
@@ -553,18 +661,160 @@ app.post('/api/patron/profile', (req, res) => {
   res.json({ success: true, message: 'Profile updated successfully', profile: updatedProfile });
 });
 
+// 2f-b. Patron Wishlist: Cross-device sync helpers & routes (GET / PUT / POST merge)
+const VALID_WISHLIST_SIZES = new Set(['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL']);
+
+function sanitizeWishlistItem(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const rawId = String(raw.id || raw.code || '').trim().replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 128);
+  if (!rawId) return null;
+
+  const salePrice = Math.min(10000000, Math.max(0, Number(raw.salePrice ?? raw.price) || 0));
+  const regularPrice = Math.min(10000000, Math.max(salePrice, Number(raw.regularPrice) || salePrice));
+  const discountPercent = Math.min(95, Math.max(0, Math.round(Number(raw.discountPercent) || 0)));
+  const rawSize = String(raw.selectedSize || 'M').trim().toUpperCase();
+  const selectedSize = VALID_WISHLIST_SIZES.has(rawSize) ? rawSize : 'M';
+  const rawImage = String(raw.image || '/src/assets/images/vastra_hero_festive_1795856807350.jpg').trim().slice(0, 500);
+  const safeImage = isSafeImageUrl(rawImage) ? rawImage : '/src/assets/images/vastra_hero_festive_1795856807350.jpg';
+  const savedAtNum = Number(raw.savedAt);
+
+  return {
+    id: rawId,
+    code: String(raw.code || rawId.toUpperCase()).trim().slice(0, 64) || 'VAS-GEN',
+    name: String(raw.name || 'Vastra Ensemble').trim().slice(0, 200) || 'Vastra Ensemble',
+    salePrice,
+    regularPrice,
+    discountPercent,
+    image: safeImage,
+    silhouette: String(raw.silhouette || raw.category || 'Suit Sets').trim().slice(0, 100) || 'Suit Sets',
+    fabric: String(raw.fabric || 'Chanderi').trim().slice(0, 120) || 'Chanderi',
+    craft: String(raw.craft || 'Embroidered').trim().slice(0, 120) || 'Embroidered',
+    selectedSize,
+    savedAt: Number.isFinite(savedAtNum) && savedAtNum > 0 ? savedAtNum : Date.now()
+  };
+}
+
+function sanitizeWishlistArray(items) {
+  if (!Array.isArray(items)) return [];
+  const seen = new Set();
+  const clean = [];
+  for (const raw of items) {
+    if (clean.length >= 100) break;
+    const item = sanitizeWishlistItem(raw);
+    if (!item || seen.has(item.id)) continue;
+    seen.add(item.id);
+    clean.push(item);
+  }
+  return clean;
+}
+
+function findOrCreatePatronRecord(patrons, rawEmail) {
+  const queryEmail = String(rawEmail || '').toLowerCase().trim();
+  let idx = patrons.findIndex(p => p.email?.toLowerCase().trim() === queryEmail);
+  if (idx === -1) {
+    const created = {
+      uid: `patron_${Date.now().toString(36)}`,
+      name: queryEmail.split('@')[0].replace(/[._-]/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+      email: queryEmail,
+      phone: '+91 94402 09898',
+      address: {},
+      measurements: {},
+      wishlist: [],
+      tier: 'Patron Club',
+      memberSince: 'October 2026',
+      updatedAt: new Date().toISOString()
+    };
+    patrons.push(created);
+    idx = patrons.length - 1;
+  }
+  if (!Array.isArray(patrons[idx].wishlist)) {
+    patrons[idx].wishlist = [];
+  }
+  return idx;
+}
+
+app.get('/api/patron/wishlist', (req, res) => {
+  const email = String(req.query?.email || '').toLowerCase().trim();
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ success: false, error: 'Valid patron email is required.' });
+  }
+  const patrons = readJsonFile(PATRONS_FILE, []);
+  const patron = patrons.find(p => p.email?.toLowerCase().trim() === email);
+  const items = sanitizeWishlistArray(patron?.wishlist || []);
+  res.json({ success: true, count: items.length, items });
+});
+
+app.put('/api/patron/wishlist', (req, res) => {
+  const email = String(req.body?.email || '').toLowerCase().trim();
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ success: false, error: 'Valid patron email is required.' });
+  }
+  const cleanItems = sanitizeWishlistArray(req.body?.items);
+  const patrons = readJsonFile(PATRONS_FILE, []);
+  const idx = findOrCreatePatronRecord(patrons, email);
+  patrons[idx].wishlist = cleanItems;
+  patrons[idx].updatedAt = new Date().toISOString();
+  writeJsonFile(PATRONS_FILE, patrons);
+  res.json({ success: true, count: cleanItems.length, items: cleanItems });
+});
+
+app.post('/api/patron/wishlist/merge', (req, res) => {
+  const email = String(req.body?.email || '').toLowerCase().trim();
+  if (!email || !email.includes('@')) {
+    return res.status(400).json({ success: false, error: 'Valid patron email is required.' });
+  }
+  const guestItems = sanitizeWishlistArray(req.body?.guestItems || req.body?.items);
+  const patrons = readJsonFile(PATRONS_FILE, []);
+  const idx = findOrCreatePatronRecord(patrons, email);
+  const existingItems = sanitizeWishlistArray(patrons[idx].wishlist);
+
+  const mergedMap = new Map();
+  existingItems.forEach(item => mergedMap.set(item.id, item));
+
+  let mergedCount = 0;
+  for (const guestItem of guestItems) {
+    if (!mergedMap.has(guestItem.id)) {
+      if (mergedMap.size < 100) {
+        mergedMap.set(guestItem.id, guestItem);
+        mergedCount += 1;
+      }
+    } else {
+      const prev = mergedMap.get(guestItem.id);
+      if ((guestItem.savedAt || 0) > (prev.savedAt || 0)) {
+        mergedMap.set(guestItem.id, {
+          ...prev,
+          selectedSize: guestItem.selectedSize || prev.selectedSize,
+          savedAt: guestItem.savedAt
+        });
+      }
+    }
+  }
+
+  const merged = Array.from(mergedMap.values()).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  patrons[idx].wishlist = merged;
+  patrons[idx].updatedAt = new Date().toISOString();
+  writeJsonFile(PATRONS_FILE, patrons);
+
+  res.json({
+    success: true,
+    mergedCount,
+    count: merged.length,
+    items: merged
+  });
+});
+
 // 2g. Patron Orders: Get orders for authenticated patron
 app.get('/api/patron/orders', (req, res) => {
   const { email } = req.query;
-  const orders = readJsonFile(ORDERS_FILE, []);
+  const orders = readJsonFile(ORDERS_FILE, []).map(normalizeOrderRecord);
 
   if (!email || email === 'all') {
     return res.json({ success: true, count: orders.length, orders });
   }
 
   const qEmail = email.toLowerCase().trim();
-  const patronOrders = orders.filter(o => 
-    o.patronEmail?.toLowerCase() === qEmail || 
+  const patronOrders = orders.filter(o =>
+    o.patronEmail?.toLowerCase() === qEmail ||
     o.customerDetails?.email?.toLowerCase() === qEmail ||
     // For demo convenience, if patron is Bhanu, match any order with his phone or name
     (qEmail.includes('bhanu') && (o.customerDetails?.name?.toLowerCase().includes('bhanu') || o.customerDetails?.phone?.includes('94402')))
@@ -723,13 +973,16 @@ app.get('/api/admin/auth/status', (req, res) => {
 });
 
 // Expose safe public web Firebase client config loaded from firebase-applet-config.json
-app.get('/api/admin/firebase-config', (req, res) => {
+function servePublicFirebaseConfig(req, res) {
   const cfg = loadFirebaseAppletConfig();
   if (!cfg) {
     return res.status(503).json({ success: false, error: 'Firebase client configuration unavailable.' });
   }
   res.json({ success: true, config: cfg });
-});
+}
+
+app.get('/api/firebase-config', servePublicFirebaseConfig);
+app.get('/api/admin/firebase-config', servePublicFirebaseConfig);
 
 // Verify Firebase Auth ID Token strictly on the server via Google Identity Toolkit
 app.post('/api/admin/auth/firebase', async (req, res) => {
@@ -1138,13 +1391,16 @@ app.post('/api/admin/auth/logout', (req, res) => {
 
 // Admin KPI Overview
 app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
-  const orders = readJsonFile(ORDERS_FILE, []);
+  const orders = readJsonFile(ORDERS_FILE, []).map(normalizeOrderRecord);
   const patrons = readJsonFile(PATRONS_FILE, []);
   const festive = readJsonFile(FESTIVE_FILE, []);
   const catalog = readJsonFile(PRODUCTS_FILE, []);
   const inquiries = readJsonFile(INQUIRIES_FILE, []);
+  const materials = readJsonFile(RAW_MATERIALS_FILE, []).map(normalizeMaterialRecord);
 
   const totalRevenue = orders.reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
+  const totalCollected = orders.reduce((sum, o) => sum + (Number(o.advanceAmount) || 0), 0);
+  const totalBalanceDue = orders.reduce((sum, o) => sum + (Number(o.balanceDue) || 0), 0);
   const activeTailoring = orders.filter(o => o.trackingStage === 'Atelier Tailoring').length;
   const pendingDispatches = orders.filter(o =>
     !o.trackingStage || o.trackingStage === 'Placed' || o.trackingStage === 'Atelier Tailoring'
@@ -1155,11 +1411,14 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
   const festiveOutOfStock = festive.filter(p => p.published === false || p.inStock === false || (typeof p.stock === 'number' && p.stock <= 0)).length;
   const catalogHidden = catalog.filter(p => p.published === false || p.inStock === false).length;
   const openInquiries = inquiries.filter(i => i.status !== 'Completed' && i.status !== 'Archived').length;
+  const lowStockMaterialsCount = materials.filter(m => m.isLowStock).length;
 
   res.json({
     success: true,
     metrics: {
       totalRevenue,
+      totalCollected,
+      totalBalanceDue,
       totalOrders: orders.length,
       activeTailoring,
       pendingDispatches,
@@ -1169,15 +1428,17 @@ app.get('/api/admin/overview', requireAdminAuth, (req, res) => {
       festiveCount: festive.length,
       catalogCount: catalog.length,
       unavailableCount: festiveOutOfStock + catalogHidden,
-      openInquiries
+      openInquiries,
+      materialsCount: materials.length,
+      lowStockMaterialsCount
     }
   });
 });
 
-// Admin Orders (joined with Patron Sizing Vault)
+// Admin Orders (joined with Patron Sizing Vault & normalized bespoke fields)
 app.get('/api/admin/orders', requireAdminAuth, (req, res) => {
-  const { stage, search } = req.query;
-  const orders = readJsonFile(ORDERS_FILE, []);
+  const { stage, artisan, search } = req.query;
+  const orders = readJsonFile(ORDERS_FILE, []).map(normalizeOrderRecord);
   const patrons = readJsonFile(PATRONS_FILE, []);
 
   const patronByEmail = new Map();
@@ -1190,7 +1451,6 @@ app.get('/api/admin/orders', requireAdminAuth, (req, res) => {
     const matchedPatron = patronByEmail.get(email) || null;
     return {
       ...order,
-      trackingStage: order.trackingStage || 'Placed',
       patronEmail: email || 'unknown',
       patronMeasurements: matchedPatron?.measurements || null,
       patronTier: matchedPatron?.tier || 'Patron Club'
@@ -1201,6 +1461,10 @@ app.get('/api/admin/orders', requireAdminAuth, (req, res) => {
     enriched = enriched.filter(o => o.trackingStage.toLowerCase() === String(stage).toLowerCase());
   }
 
+  if (artisan && artisan !== 'all') {
+    enriched = enriched.filter(o => (o.assignedArtisan || 'Unassigned').toLowerCase() === String(artisan).toLowerCase());
+  }
+
   if (search && String(search).trim() !== '') {
     const q = String(search).toLowerCase().trim();
     enriched = enriched.filter(o =>
@@ -1208,6 +1472,9 @@ app.get('/api/admin/orders', requireAdminAuth, (req, res) => {
       o.transactionId?.toLowerCase().includes(q) ||
       o.customerDetails?.name?.toLowerCase().includes(q) ||
       o.patronEmail?.toLowerCase().includes(q) ||
+      o.assignedArtisan?.toLowerCase().includes(q) ||
+      o.awbNumber?.toLowerCase().includes(q) ||
+      o.courierPartner?.toLowerCase().includes(q) ||
       o.customerDetails?.address?.toLowerCase().includes(q) ||
       o.items?.some(it => it.name?.toLowerCase().includes(q) || it.code?.toLowerCase().includes(q))
     );
@@ -1216,10 +1483,23 @@ app.get('/api/admin/orders', requireAdminAuth, (req, res) => {
   res.json({ success: true, count: enriched.length, orders: enriched });
 });
 
-// Admin Update Order Stage & Atelier Production Note (syncs live to /profile)
+// Admin Update Order Stage, Artisan, Sub-Stage, Fitting, Payment Split & Courier/AWB
 app.patch('/api/admin/orders/:id', requireAdminAuth, (req, res) => {
   const { id } = req.params;
-  const { trackingStage, note, estimatedDelivery } = req.body || {};
+  const {
+    trackingStage,
+    note,
+    estimatedDelivery,
+    assignedArtisan,
+    tailoringSubStage,
+    fittingDate,
+    fittingStatus,
+    paymentStatus,
+    advanceAmount,
+    courierPartner,
+    awbNumber,
+    dispatchBalanceOverride
+  } = req.body || {};
 
   if (!trackingStage || !VALID_TRACKING_STAGES.includes(trackingStage)) {
     return res.status(400).json({
@@ -1228,14 +1508,75 @@ app.patch('/api/admin/orders/:id', requireAdminAuth, (req, res) => {
     });
   }
 
-  const orders = readJsonFile(ORDERS_FILE, []);
-  const order = orders.find(o => o.orderId === id || o.transactionId === id);
+  if (tailoringSubStage !== undefined && !VALID_TAILORING_SUBSTAGES.includes(tailoringSubStage)) {
+    return res.status(400).json({
+      success: false,
+      error: `Invalid tailoring sub-stage. Must be one of: ${VALID_TAILORING_SUBSTAGES.join(', ')}`
+    });
+  }
 
-  if (!order) {
+  if (fittingStatus !== undefined && !VALID_FITTING_STATUSES.includes(fittingStatus)) {
+    return res.status(400).json({
+      success: false,
+      error: `Invalid fitting status. Must be one of: ${VALID_FITTING_STATUSES.join(', ')}`
+    });
+  }
+
+  if (paymentStatus !== undefined && !VALID_PAYMENT_STATUSES.includes(paymentStatus)) {
+    return res.status(400).json({
+      success: false,
+      error: `Invalid payment status. Must be one of: ${VALID_PAYMENT_STATUSES.join(', ')}`
+    });
+  }
+
+  if (courierPartner !== undefined && !VALID_COURIER_PARTNERS.includes(String(courierPartner).trim())) {
+    return res.status(400).json({
+      success: false,
+      error: 'Invalid courier partner.'
+    });
+  }
+
+  const orders = readJsonFile(ORDERS_FILE, []);
+  const orderIndex = orders.findIndex(o => o.orderId === id || o.transactionId === id);
+
+  if (orderIndex === -1) {
     return res.status(404).json({ success: false, error: 'Order not found.' });
   }
 
-  const prevStage = order.trackingStage || 'Placed';
+  const current = normalizeOrderRecord(orders[orderIndex]);
+  const prevStage = current.trackingStage;
+  const prevArtisan = current.assignedArtisan;
+  const amount = current.amount;
+
+  const nextPaymentStatus = paymentStatus !== undefined ? paymentStatus : current.paymentStatus;
+  let nextAdvance = current.advanceAmount;
+  if (nextPaymentStatus === 'Paid in Full') {
+    nextAdvance = amount;
+  } else if (advanceAmount !== undefined && advanceAmount !== '' && Number.isFinite(Number(advanceAmount))) {
+    nextAdvance = Math.min(amount, Math.max(0, Math.round(Number(advanceAmount))));
+  } else if (nextPaymentStatus === '50% Advance Paid') {
+    nextAdvance = Math.round(amount * 0.5);
+  } else if (nextPaymentStatus === 'Balance Due' && nextAdvance >= amount) {
+    nextAdvance = 0;
+  }
+
+  let nextBalanceDue = Math.max(0, amount - nextAdvance);
+  let resolvedPaymentStatus = nextPaymentStatus;
+  if (nextBalanceDue <= 0 && amount > 0) {
+    resolvedPaymentStatus = 'Paid in Full';
+    nextAdvance = amount;
+    nextBalanceDue = 0;
+  }
+
+  const overrideFlag = Boolean(dispatchBalanceOverride);
+  if (trackingStage === 'Dispatched' && nextBalanceDue > 0 && !overrideFlag) {
+    return res.status(409).json({
+      success: false,
+      code: 'BALANCE_DUE_OVERRIDE_REQUIRED',
+      error: `Order has ₹${nextBalanceDue.toLocaleString('en-IN')} balance due. Confirm Chief Curator Dispatch Override to proceed.`
+    });
+  }
+
   const nowString =
     new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) +
     ', ' +
@@ -1252,49 +1593,276 @@ app.patch('/api/admin/orders/:id', requireAdminAuth, (req, res) => {
     ? note.trim().slice(0, 500)
     : defaultNotes[trackingStage];
 
-  order.trackingStage = trackingStage;
-  order.status = trackingStage === 'Delivered' ? 'Completed' : 'In Progress';
+  const nextArtisan = typeof assignedArtisan === 'string' && assignedArtisan.trim()
+    ? assignedArtisan.trim().slice(0, 120)
+    : current.assignedArtisan;
+  const nextSubStage = tailoringSubStage !== undefined ? tailoringSubStage : current.tailoringSubStage;
+  const nextFittingDate = typeof fittingDate === 'string' ? fittingDate.trim().slice(0, 32) : current.fittingDate;
+  const nextFittingStatus = fittingStatus !== undefined ? fittingStatus : current.fittingStatus;
+  const nextCourier = courierPartner !== undefined ? String(courierPartner).trim().slice(0, 64) : current.courierPartner;
+  const nextAwb = awbNumber !== undefined ? String(awbNumber).trim().slice(0, 100) : current.awbNumber;
+
+  const updatedOrder = {
+    ...current,
+    trackingStage,
+    status: trackingStage === 'Delivered' ? 'Completed' : 'In Progress',
+    assignedArtisan: nextArtisan,
+    tailoringSubStage: nextSubStage,
+    fittingDate: nextFittingDate,
+    fittingStatus: nextFittingStatus,
+    paymentStatus: resolvedPaymentStatus,
+    advanceAmount: nextAdvance,
+    balanceDue: nextBalanceDue,
+    courierPartner: nextCourier,
+    awbNumber: nextAwb,
+    dispatchBalanceOverride: trackingStage === 'Dispatched' && nextBalanceDue > 0 ? overrideFlag : current.dispatchBalanceOverride,
+    updatedAt: new Date().toISOString()
+  };
+
   if (typeof estimatedDelivery === 'string' && estimatedDelivery.trim()) {
-    order.estimatedDelivery = estimatedDelivery.trim().slice(0, 80);
+    updatedOrder.estimatedDelivery = estimatedDelivery.trim().slice(0, 80);
   }
-  if (!Array.isArray(order.stageHistory)) order.stageHistory = [];
-  order.stageHistory.push({
+  if (!Array.isArray(updatedOrder.stageHistory)) updatedOrder.stageHistory = [];
+  updatedOrder.stageHistory.push({
     stage: trackingStage,
     timestamp: nowString,
     note: finalNote,
     updatedBy: req.admin.email
   });
-  order.updatedAt = new Date().toISOString();
 
+  orders[orderIndex] = updatedOrder;
   writeJsonFile(ORDERS_FILE, orders);
 
-  // Sync latest order progress onto the patron's profile record so /api/patron/profile stays live too
-  const targetEmail = (order.patronEmail || order.customerDetails?.email || '').toLowerCase().trim();
+  // Sync latest order progress + courier/AWB onto the patron's profile record
+  const targetEmail = (updatedOrder.patronEmail || updatedOrder.customerDetails?.email || '').toLowerCase().trim();
   if (targetEmail) {
     const patrons = readJsonFile(PATRONS_FILE, []);
     const pIdx = patrons.findIndex(p => p.email?.toLowerCase().trim() === targetEmail);
     if (pIdx !== -1) {
       patrons[pIdx].latestOrderStatus = {
-        orderId: order.orderId,
+        orderId: updatedOrder.orderId,
         trackingStage,
+        courierPartner: updatedOrder.courierPartner,
+        awbNumber: updatedOrder.awbNumber,
         note: finalNote,
-        updatedAt: order.updatedAt
+        updatedAt: updatedOrder.updatedAt
       };
-      patrons[pIdx].updatedAt = order.updatedAt;
+      patrons[pIdx].updatedAt = updatedOrder.updatedAt;
       writeJsonFile(PATRONS_FILE, patrons);
     }
   }
+
+  const ip = getClientIp(req);
+  if (nextArtisan !== prevArtisan) {
+    appendAuditLog({
+      eventType: 'ORDER_ARTISAN_ASSIGNED',
+      outcome: 'SUCCESS',
+      actorEmail: req.admin.email,
+      target: updatedOrder.orderId,
+      detail: `Artisan changed: ${prevArtisan} -> ${nextArtisan}`,
+      ip
+    });
+  }
+
+  if (trackingStage === 'Dispatched' && nextBalanceDue > 0 && overrideFlag) {
+    appendAuditLog({
+      eventType: 'ORDER_DISPATCH_OVERRIDE',
+      outcome: 'GRANTED',
+      actorEmail: req.admin.email,
+      target: updatedOrder.orderId,
+      detail: `Chief Curator overrode unpaid balance guard (₹${nextBalanceDue.toLocaleString('en-IN')} due) to dispatch via ${nextCourier || 'Courier TBD'}${nextAwb ? ' · AWB ' + nextAwb : ''}.`,
+      ip
+    });
+  }
+
+  const extraMeta = [
+    trackingStage === 'Atelier Tailoring' ? `Sub-Stage: ${nextSubStage}` : '',
+    nextCourier || nextAwb ? `Logistics: ${nextCourier || 'Courier'} ${nextAwb ? '(' + nextAwb + ')' : ''}`.trim() : '',
+    `Payment: ${resolvedPaymentStatus}`
+  ].filter(Boolean).join(' · ');
 
   appendAuditLog({
     eventType: 'ORDER_STAGE_UPDATED',
     outcome: 'SUCCESS',
     actorEmail: req.admin.email,
+    target: updatedOrder.orderId,
+    detail: `${prevStage} -> ${trackingStage}${extraMeta ? ' · ' + extraMeta : ''}. Note: "${finalNote}"`,
+    ip
+  });
+
+  res.json({
+    success: true,
+    message: `Order ${updatedOrder.orderId} updated to ${trackingStage}.`,
+    order: updatedOrder,
+    artisanChanged: nextArtisan !== prevArtisan,
+    dispatchOverrideUsed: trackingStage === 'Dispatched' && nextBalanceDue > 0 && overrideFlag
+  });
+});
+
+// Admin Record GST Tax Invoice Generation (assigns invoiceNumber & logs to Security Audit Log)
+app.post('/api/admin/orders/:id/invoice-audit', requireAdminAuth, (req, res) => {
+  const { id } = req.params;
+  const { placeOfSupply = 'Telangana', gstMode = 'IGST 12%' } = req.body || {};
+
+  const orders = readJsonFile(ORDERS_FILE, []);
+  const orderIndex = orders.findIndex(o => o.orderId === id || o.transactionId === id);
+  if (orderIndex === -1) {
+    return res.status(404).json({ success: false, error: 'Order not found.' });
+  }
+
+  const order = normalizeOrderRecord(orders[orderIndex]);
+  const suffix = String(order.orderId || id).replace(/[^A-Z0-9]/gi, '').slice(-4).toUpperCase() || '0001';
+  const invoiceNumber = order.invoiceNumber || `VAS-AP-2627-${suffix}`;
+
+  order.invoiceNumber = invoiceNumber;
+  order.updatedAt = new Date().toISOString();
+  orders[orderIndex] = order;
+  writeJsonFile(ORDERS_FILE, orders);
+
+  const safePlace = String(placeOfSupply || 'Andhra Pradesh').trim().slice(0, 80);
+  const safeMode = String(gstMode || 'IGST 12%').trim().slice(0, 60);
+
+  appendAuditLog({
+    eventType: 'INVOICE_GENERATED',
+    outcome: 'SUCCESS',
+    actorEmail: req.admin.email,
     target: order.orderId,
-    detail: `${prevStage} -> ${trackingStage}. Note: "${finalNote}"`,
+    detail: `Generated GST Tax Invoice ${invoiceNumber} · Place of Supply: ${safePlace} · Tax: ${safeMode} · Total: ₹${order.amount.toLocaleString('en-IN')}`,
     ip: getClientIp(req)
   });
 
-  res.json({ success: true, message: `Order ${order.orderId} updated to ${trackingStage}.`, order });
+  res.json({ success: true, invoiceNumber, order });
+});
+
+// Admin Raw Materials & Fabrics Inventory (GET / POST / PUT / PATCH adjust)
+app.get('/api/admin/materials', requireAdminAuth, (req, res) => {
+  const materials = readJsonFile(RAW_MATERIALS_FILE, []).map(normalizeMaterialRecord);
+  const lowStockCount = materials.filter(m => m.isLowStock).length;
+  res.json({ success: true, count: materials.length, lowStockCount, materials });
+});
+
+app.post('/api/admin/materials', requireAdminAuth, (req, res) => {
+  const { sku, name, category, quantity, unit, lowStockThreshold, supplier } = req.body || {};
+  const cleanSku = String(sku || '').trim().toUpperCase().replace(/[^A-Z0-9\-]/g, '').slice(0, 64);
+  const cleanName = String(name || '').trim().slice(0, 160);
+
+  if (!cleanSku || !cleanName) {
+    return res.status(400).json({ success: false, error: 'Material SKU and Name are required.' });
+  }
+
+  const materials = readJsonFile(RAW_MATERIALS_FILE, []);
+  const id = `mat-${cleanSku.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`.slice(0, 128);
+  if (materials.some(m => m.id === id || m.sku?.toUpperCase() === cleanSku)) {
+    return res.status(409).json({ success: false, error: `Material SKU ${cleanSku} already exists.` });
+  }
+
+  const created = normalizeMaterialRecord({
+    id,
+    sku: cleanSku,
+    name: cleanName,
+    category: String(category || 'Silk Fabrics').trim().slice(0, 80),
+    quantity: Math.max(0, Number(quantity) || 0),
+    unit: VALID_MATERIAL_UNITS.includes(unit) ? unit : 'meters',
+    lowStockThreshold: Math.max(0, Number(lowStockThreshold) || 10),
+    supplier: String(supplier || '').trim().slice(0, 160),
+    updatedBy: req.admin.email,
+    updatedAt: new Date().toISOString()
+  });
+
+  materials.unshift(created);
+  writeJsonFile(RAW_MATERIALS_FILE, materials);
+
+  appendAuditLog({
+    eventType: 'MATERIAL_CREATED',
+    outcome: 'SUCCESS',
+    actorEmail: req.admin.email,
+    target: created.sku,
+    detail: `Added raw material "${created.name}" (${created.quantity} ${created.unit}, alert < ${created.lowStockThreshold} ${created.unit})`,
+    ip: getClientIp(req)
+  });
+
+  res.status(201).json({ success: true, material: created });
+});
+
+app.put('/api/admin/materials/:id', requireAdminAuth, (req, res) => {
+  const { id } = req.params;
+  const updates = req.body || {};
+  const materials = readJsonFile(RAW_MATERIALS_FILE, []);
+  const idx = materials.findIndex(m => m.id === id || m.sku?.toLowerCase() === id.toLowerCase());
+
+  if (idx === -1) {
+    return res.status(404).json({ success: false, error: 'Raw material not found.' });
+  }
+
+  const existing = normalizeMaterialRecord(materials[idx]);
+  const updated = normalizeMaterialRecord({
+    ...existing,
+    sku: typeof updates.sku === 'string' && updates.sku.trim()
+      ? updates.sku.trim().toUpperCase().replace(/[^A-Z0-9\-]/g, '').slice(0, 64)
+      : existing.sku,
+    name: typeof updates.name === 'string' && updates.name.trim() ? updates.name.trim() : existing.name,
+    category: typeof updates.category === 'string' && updates.category.trim() ? updates.category.trim() : existing.category,
+    quantity: updates.quantity !== undefined && updates.quantity !== '' ? Math.max(0, Number(updates.quantity) || 0) : existing.quantity,
+    unit: VALID_MATERIAL_UNITS.includes(updates.unit) ? updates.unit : existing.unit,
+    lowStockThreshold: updates.lowStockThreshold !== undefined && updates.lowStockThreshold !== ''
+      ? Math.max(0, Number(updates.lowStockThreshold) || 0)
+      : existing.lowStockThreshold,
+    supplier: typeof updates.supplier === 'string' ? updates.supplier.trim() : existing.supplier,
+    updatedBy: req.admin.email,
+    updatedAt: new Date().toISOString()
+  });
+
+  materials[idx] = updated;
+  writeJsonFile(RAW_MATERIALS_FILE, materials);
+
+  appendAuditLog({
+    eventType: 'MATERIAL_UPDATED',
+    outcome: 'SUCCESS',
+    actorEmail: req.admin.email,
+    target: updated.sku,
+    detail: `Updated "${updated.name}": ${updated.quantity} ${updated.unit} (threshold ${updated.lowStockThreshold} ${updated.unit})`,
+    ip: getClientIp(req)
+  });
+
+  res.json({ success: true, material: updated });
+});
+
+app.patch('/api/admin/materials/:id/adjust', requireAdminAuth, (req, res) => {
+  const { id } = req.params;
+  const { delta } = req.body || {};
+  const parsedDelta = Number(delta);
+  if (!Number.isFinite(parsedDelta)) {
+    return res.status(400).json({ success: false, error: 'Numeric delta is required.' });
+  }
+
+  const materials = readJsonFile(RAW_MATERIALS_FILE, []);
+  const idx = materials.findIndex(m => m.id === id || m.sku?.toLowerCase() === id.toLowerCase());
+  if (idx === -1) {
+    return res.status(404).json({ success: false, error: 'Raw material not found.' });
+  }
+
+  const existing = normalizeMaterialRecord(materials[idx]);
+  const nextQty = Math.max(0, Math.round((existing.quantity + parsedDelta) * 100) / 100);
+  const updated = normalizeMaterialRecord({
+    ...existing,
+    quantity: nextQty,
+    updatedBy: req.admin.email,
+    updatedAt: new Date().toISOString()
+  });
+
+  materials[idx] = updated;
+  writeJsonFile(RAW_MATERIALS_FILE, materials);
+
+  appendAuditLog({
+    eventType: 'MATERIAL_UPDATED',
+    outcome: 'SUCCESS',
+    actorEmail: req.admin.email,
+    target: updated.sku,
+    detail: `Adjusted "${updated.name}" stock (${parsedDelta >= 0 ? '+' : ''}${parsedDelta} ${updated.unit}): ${existing.quantity} -> ${updated.quantity} ${updated.unit}`,
+    ip: getClientIp(req)
+  });
+
+  res.json({ success: true, material: updated });
 });
 
 // Admin Patron Directory & Bespoke Sizing Vault

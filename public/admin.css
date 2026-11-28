@@ -5,18 +5,18 @@
 
 :root {
   color-scheme: dark;
-  --ink: #11100E;
-  --ink-2: #181613;
-  --ink-3: #211E1A;
-  --ivory: #F1EADB;
-  --champagne: #D9C7A3;
-  --gold: #B39A6B;
+  --ink: #0D0C0A;
+  --ink-2: #161411;
+  --ink-3: #1F1C18;
+  --ivory: #F4EEE2;
+  --champagne: #E5D3B3;
+  --gold: #C2A87A;
   --beige: #A69B86;
   --umber: #6E6557;
-  --line: rgba(241, 234, 219, 0.12);
-  --line-strong: rgba(217, 199, 163, 0.32);
-  --line-subtle: rgba(241, 234, 219, 0.06);
-  --wash: rgba(217, 199, 163, 0.07);
+  --line: rgba(244, 238, 226, 0.12);
+  --line-strong: rgba(229, 211, 179, 0.34);
+  --line-subtle: rgba(244, 238, 226, 0.06);
+  --wash: rgba(229, 211, 179, 0.07);
   --ok: #5EEAD4;
   --ok-text: #86EFAC;
   --warn: #FBBF24;
@@ -993,6 +993,442 @@ dialog.admin-dialog::backdrop {
   font-weight: 600;
 }
 
+/* ========================================================
+   UPGRADE CONTROLS: DATE BAR, ORDER WORKFLOW, MATERIALS,
+   PRINTABLE JOB CARD & GST TAX INVOICE
+   ======================================================== */
+.kpi-datebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.kpi-datebar__left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.kpi-datebar__custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kpi-datebar__custom input[type="date"] {
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  color: var(--ivory);
+  padding: 6px 10px;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  min-height: 36px;
+}
+
+.kpi-datebar__custom input[type="date"]:focus {
+  outline: none;
+  border-color: var(--champagne);
+}
+
+.kpi-datebar__meta {
+  font-size: 0.76rem;
+  color: var(--beige);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.section-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.toolbar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.filter-select {
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  color: var(--ivory);
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  min-height: 40px;
+  min-width: 190px;
+}
+
+.filter-select:focus {
+  outline: none;
+  border-color: var(--champagne);
+}
+
+/* Order Management Cell Enhancements */
+.stage-controller {
+  min-width: 280px;
+  gap: 9px;
+}
+
+.order-ctrl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.order-ctrl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.order-ctrl-label {
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--beige);
+}
+
+.order-subpanel {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  background: rgba(229, 211, 179, 0.035);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.order-subpanel--dispatch {
+  border-color: var(--line-strong);
+}
+
+.dispatch-warn-box {
+  padding: 8px 10px;
+  border: 1px solid rgba(242, 156, 133, 0.5);
+  background: rgba(242, 156, 133, 0.09);
+  color: var(--danger);
+  font-size: 0.74rem;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dispatch-override-check {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: var(--ivory);
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.dispatch-override-check input {
+  margin-top: 2px;
+  accent-color: var(--champagne);
+}
+
+.order-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.btn-micro {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  color: var(--champagne);
+  font-size: 0.69rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease), color 160ms var(--ease);
+}
+
+.btn-micro:hover {
+  border-color: var(--champagne);
+  background: var(--wash);
+  color: var(--ivory);
+}
+
+.btn-micro--gold {
+  border-color: var(--line-strong);
+  background: rgba(229, 211, 179, 0.08);
+}
+
+/* Split Payment Column */
+.payment-cell {
+  min-width: 155px;
+}
+
+.payment-status-line {
+  font-size: 0.74rem;
+  font-weight: 500;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+.payment-breakdown {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-subtle);
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--beige);
+}
+
+.payment-inline-controls {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.payment-inline-controls select,
+.payment-inline-controls input {
+  width: 100%;
+  background: var(--ink);
+  border: 1px solid var(--line);
+  color: var(--ivory);
+  padding: 5px 8px;
+  font-size: 0.74rem;
+  min-height: 31px;
+}
+
+/* Raw Materials & Fabrics Sub-Tab */
+.materials-alert-banner {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid rgba(242, 156, 133, 0.45);
+  background: rgba(242, 156, 133, 0.08);
+  color: var(--danger);
+  font-size: 0.82rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.qty-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: flex-end;
+}
+
+.qty-btn {
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  color: var(--champagne);
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
+}
+
+.qty-btn:hover {
+  border-color: var(--champagne);
+  background: var(--wash);
+}
+
+.alert-count-dot {
+  color: var(--danger);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  margin-left: 4px;
+}
+
+/* Wide Document Modals (Job Card & GST Tax Invoice) */
+dialog.admin-dialog--wide {
+  width: min(780px, 95vw);
+}
+
+.invoice-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  background: var(--ink-3);
+  font-size: 0.78rem;
+}
+
+.invoice-toolbar__field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.invoice-toolbar__field select {
+  background: var(--ink);
+  border: 1px solid var(--line-strong);
+  color: var(--ivory);
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  min-height: 34px;
+}
+
+/* Print-formatted Job Card & GST Tax Invoice */
+.doc-sheet {
+  background: #FAF7F0;
+  color: #151310;
+  padding: 28px 30px;
+  border: 1px solid #C8B58E;
+  font-family: var(--sans);
+}
+
+.doc-sheet__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  border-bottom: 1.5px solid #151310;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+}
+
+.doc-sheet__brand {
+  font-family: var(--display);
+  font-size: 1.65rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.doc-sheet__kicker {
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #5B5346;
+  margin-top: 5px;
+}
+
+.doc-sheet__meta {
+  text-align: right;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  line-height: 1.55;
+}
+
+.doc-sheet__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+  font-size: 0.84rem;
+}
+
+.doc-sheet__section-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #665D4F;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.doc-sheet__table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  margin-bottom: 16px;
+  font-size: 0.82rem;
+}
+
+.doc-sheet__table th,
+.doc-sheet__table td {
+  border: 1px solid rgba(21, 19, 16, 0.24);
+  padding: 9px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc-sheet__table th {
+  background: rgba(21, 19, 16, 0.06);
+  font-weight: 600;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.doc-sheet__table th.num,
+.doc-sheet__table td.num {
+  text-align: right;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.doc-sheet__note-box {
+  padding: 12px 14px;
+  border: 1px solid rgba(21, 19, 16, 0.25);
+  background: rgba(21, 19, 16, 0.03);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.gst-totals-wrap {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.gst-totals-table {
+  width: min(340px, 100%);
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.gst-totals-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(21, 19, 16, 0.15);
+}
+
+.gst-totals-table td.num {
+  text-align: right;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.gst-totals-table tr.grand-total td {
+  border-top: 1.5px solid #151310;
+  border-bottom: 1.5px solid #151310;
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.doc-sheet__foot {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(21, 19, 16, 0.32);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.74rem;
+  color: #4A4338;
+}
+
 /* Print Root (hidden on screen, shown exclusively on print) */
 #tailoringSlipPrintRoot {
   display: none;
@@ -1006,11 +1442,13 @@ dialog.admin-dialog::backdrop {
     display: block !important;
     background: #FFFFFF !important;
     color: #111111 !important;
-    padding: 16px;
+    padding: 12px;
   }
-  .tailoring-slip {
+  .tailoring-slip,
+  .doc-sheet {
     border: 1px solid #222222;
     background: #FFFFFF;
+    padding: 20px;
   }
 }
 

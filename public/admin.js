@@ -10,8 +10,50 @@
 
   const ALLOWED_ADMIN_EMAIL = 'kmbhanucharanreddy@gmail.com';
   const TRACKING_STAGES = ['Placed', 'Atelier Tailoring', 'Dispatched', 'Delivered'];
+  const TAILORING_SUBSTAGES = [
+    'Fabric Sourcing',
+    'Pattern Cutting',
+    'Hand Embroidery / Zardozi',
+    'First Fitting',
+    'Final Finishing & QC'
+  ];
+  const MASTER_ARTISANS = [
+    'Unassigned',
+    'Master Shafiq (Zardozi)',
+    'Master Kabir (Structured Suits)',
+    'Master Farhan (Handloom & Sherwanis)',
+    'Master Meera (Bespoke Draping)'
+  ];
+  const FITTING_STATUSES = ['Not Required', 'Scheduled', 'Completed'];
+  const PAYMENT_STATUSES = ['Paid in Full', '50% Advance Paid', 'Balance Due'];
+  const COURIER_PARTNERS = ['Blue Dart', 'Delhivery', 'DHL Express', 'Hand Delivery'];
+  const MATERIAL_UNITS = ['meters', 'spools', 'pieces', 'grams', 'rolls'];
   const INQUIRY_STATUSES = ['New', 'Contacted', 'In Fitting', 'Completed', 'Archived'];
   const DEFAULT_IDLE_TIMEOUT_MS = 15 * 60 * 1000;
+
+  // Vastra flagship atelier jurisdiction: Andhra Pradesh (GST State Code 37)
+  const VASTRA_GST_HOME_STATE = 'Andhra Pradesh';
+  const VASTRA_GST_HOME_CODE = '37';
+  const VASTRA_GSTIN = '37AABCV8942K1Z5';
+  const INDIAN_STATES = [
+    'Andhra Pradesh',
+    'Telangana',
+    'Karnataka',
+    'Tamil Nadu',
+    'Maharashtra',
+    'Delhi',
+    'Gujarat',
+    'Rajasthan',
+    'Kerala',
+    'West Bengal',
+    'Uttar Pradesh',
+    'Madhya Pradesh',
+    'Punjab',
+    'Haryana',
+    'Odisha',
+    'Goa',
+    'Other State / UT'
+  ];
 
   // Strictly in-memory session state (never persisted to localStorage or sessionStorage)
   let adminToken = '';
@@ -31,12 +73,17 @@
     patrons: [],
     festiveInventory: [],
     catalogInventory: [],
+    rawMaterials: [],
     inquiries: [],
     auditLogs: [],
     firestoreAuditLogs: [],
     firestoreLive: false,
     firestoreError: '',
+    orderDatePreset: 'all',
+    orderDateFrom: '',
+    orderDateTo: '',
     orderStageFilter: 'all',
+    orderArtisanFilter: 'all',
     orderSearch: '',
     patronSearch: '',
     inventoryCollection: 'catalog',
@@ -44,7 +91,9 @@
     auditFilter: 'all',
     auditSearch: '',
     pendingDeleteLogId: '',
-    pendingPruneConfirm: false
+    pendingPruneConfirm: false,
+    activeInvoiceOrderId: '',
+    activeInvoiceState: ''
   };
 
   // ================= SAFE RENDERING HELPERS =================
@@ -183,6 +232,7 @@
     state.patrons = [];
     state.festiveInventory = [];
     state.catalogInventory = [];
+    state.rawMaterials = [];
     state.inquiries = [];
     state.auditLogs = [];
     state.firestoreAuditLogs = [];
@@ -199,8 +249,8 @@
       'LOGIN', 'LOGIN_ATTEMPT', 'LOGIN_SUCCESS', 'LOGOUT', 'SESSION_TIMEOUT',
       'PASSCODE_CLAIMED', 'PASSCODE_CLAIM_DENIED', 'API_ACCESS_DENIED'
     ].includes(type)) return 'AUTH';
-    if (type.startsWith('ORDER_')) return 'ORDER';
-    if (type.startsWith('INVENTORY_')) return 'INVENTORY';
+    if (type.startsWith('ORDER_') || type === 'INVOICE_GENERATED') return 'ORDER';
+    if (type.startsWith('INVENTORY_') || type.startsWith('MATERIAL_')) return 'INVENTORY';
     if (type.startsWith('INQUIRY_')) return 'INQUIRY';
     return 'SYSTEM';
   }
@@ -710,6 +760,99 @@
           <button type="button" class="btn-gold" id="printSlipBtn">Print / Export PDF</button>
         </div>
       </dialog>
+
+      <!-- Printable Atelier Job Card Dialog (Tailoring Floor: No Pricing / No Patron PII) -->
+      <dialog id="jobCardDialog" class="admin-dialog admin-dialog--wide" aria-labelledby="jobCardDialogTitle">
+        <div class="dialog-head">
+          <h2 id="jobCardDialogTitle">Atelier Floor Job Card</h2>
+          <button type="button" class="btn-quiet" id="closeJobCardDialog">Close</button>
+        </div>
+        <div class="dialog-body" id="jobCardPreviewBody"></div>
+        <div class="dialog-foot">
+          <button type="button" class="btn-quiet" id="cancelJobCardDialog">Close</button>
+          <button type="button" class="btn-gold" id="printJobCardBtn">Print Job Card</button>
+        </div>
+      </dialog>
+
+      <!-- Branded GST Tax Invoice Dialog (Andhra Pradesh Home State 37) -->
+      <dialog id="gstInvoiceDialog" class="admin-dialog admin-dialog--wide" aria-labelledby="gstInvoiceDialogTitle">
+        <div class="dialog-head">
+          <h2 id="gstInvoiceDialogTitle">Vastra GST Tax Invoice</h2>
+          <button type="button" class="btn-quiet" id="closeGstInvoiceDialog">Close</button>
+        </div>
+        <div class="dialog-body">
+          <div class="invoice-toolbar">
+            <div>
+              <strong style="color:var(--champagne);">Supplier State:</strong> Andhra Pradesh (Code 37)
+            </div>
+            <div class="invoice-toolbar__field">
+              <label for="invoicePlaceOfSupply" style="color:var(--beige);">Place of Supply:</label>
+              <select id="invoicePlaceOfSupply">
+                ${INDIAN_STATES.map(st => `<option value="${escapeHtml(st)}">${escapeHtml(st)}${st === VASTRA_GST_HOME_STATE ? ' (Intra-State · CGST+SGST)' : ' (Inter-State · IGST)'}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div id="gstInvoicePreviewBody"></div>
+        </div>
+        <div class="dialog-foot">
+          <button type="button" class="btn-quiet" id="cancelGstInvoiceDialog">Close</button>
+          <button type="button" class="btn-gold" id="printGstInvoiceBtn">Print / Save PDF Invoice</button>
+        </div>
+      </dialog>
+
+      <!-- Raw Material Add/Edit Dialog -->
+      <dialog id="materialDialog" class="admin-dialog" aria-labelledby="matDialogTitle">
+        <div class="dialog-head">
+          <h2 id="matDialogTitle">Add Raw Material</h2>
+          <button type="button" class="btn-quiet" id="closeMatDialog">Close</button>
+        </div>
+        <form id="materialForm">
+          <div class="dialog-body">
+            <input type="hidden" id="matMode" value="create">
+            <input type="hidden" id="matOriginalId" value="">
+            <div class="dialog-grid-2">
+              <div class="gate-field">
+                <label for="matSku">Material SKU *</label>
+                <input type="text" id="matSku" required placeholder="e.g. MAT-SLK-007">
+              </div>
+              <div class="gate-field">
+                <label for="matCategory">Category *</label>
+                <input type="text" id="matCategory" required placeholder="Silk Fabrics / Zari & Trims">
+              </div>
+            </div>
+            <div class="gate-field">
+              <label for="matName">Material Name *</label>
+              <input type="text" id="matName" required placeholder="e.g. Raw Mulberry Silk (Ivory)">
+            </div>
+            <div class="dialog-grid-2">
+              <div class="gate-field">
+                <label for="matQuantity">Current Stock *</label>
+                <input type="number" id="matQuantity" required min="0" step="0.5" value="20">
+              </div>
+              <div class="gate-field">
+                <label for="matUnit">Unit *</label>
+                <select id="matUnit" class="inline-select" style="width:100%;">
+                  ${MATERIAL_UNITS.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="dialog-grid-2">
+              <div class="gate-field">
+                <label for="matThreshold">Low-Stock Alert Threshold *</label>
+                <input type="number" id="matThreshold" required min="0" step="0.5" value="10">
+              </div>
+              <div class="gate-field">
+                <label for="matSupplier">Mill / Supplier</label>
+                <input type="text" id="matSupplier" placeholder="e.g. Dharmavaram Loom Collective, AP">
+              </div>
+            </div>
+          </div>
+          <div class="dialog-foot">
+            <button type="button" class="btn-quiet" id="cancelMatDialog">Cancel</button>
+            <button type="submit" class="btn-gold" id="saveMatBtn">Save Material</button>
+          </div>
+        </form>
+      </dialog>
     `;
 
     // Bind navigation
@@ -746,6 +889,36 @@
     document.getElementById('printSlipBtn')?.addEventListener('click', () => {
       window.print();
     });
+
+    // Job Card Dialog handlers
+    const jobCardDialog = document.getElementById('jobCardDialog');
+    const closeJobCard = () => jobCardDialog?.close();
+    document.getElementById('closeJobCardDialog')?.addEventListener('click', closeJobCard);
+    document.getElementById('cancelJobCardDialog')?.addEventListener('click', closeJobCard);
+    document.getElementById('printJobCardBtn')?.addEventListener('click', () => {
+      window.print();
+    });
+
+    // GST Invoice Dialog handlers
+    const gstDialog = document.getElementById('gstInvoiceDialog');
+    const closeGst = () => gstDialog?.close();
+    document.getElementById('closeGstInvoiceDialog')?.addEventListener('click', closeGst);
+    document.getElementById('cancelGstInvoiceDialog')?.addEventListener('click', closeGst);
+    document.getElementById('invoicePlaceOfSupply')?.addEventListener('change', (e) => {
+      state.activeInvoiceState = e.target.value;
+      const ord = state.orders.find(o => o.orderId === state.activeInvoiceOrderId);
+      if (ord) renderGstInvoiceMarkup(ord, state.activeInvoiceState);
+    });
+    document.getElementById('printGstInvoiceBtn')?.addEventListener('click', () => {
+      window.print();
+    });
+
+    // Raw Material Dialog handlers
+    const matDialog = document.getElementById('materialDialog');
+    const closeMat = () => matDialog?.close();
+    document.getElementById('closeMatDialog')?.addEventListener('click', closeMat);
+    document.getElementById('cancelMatDialog')?.addEventListener('click', closeMat);
+    document.getElementById('materialForm')?.addEventListener('submit', handleMaterialFormSubmit);
   }
 
   function updateTopbarTitle() {
@@ -763,20 +936,22 @@
 
   async function refreshAllData() {
     try {
-      const [ov, ord, pat, inv, inq, aud] = await Promise.all([
+      const [ov, ord, pat, inv, mat, inq, aud] = await Promise.all([
         adminFetch('/api/admin/overview'),
         adminFetch('/api/admin/orders'),
         adminFetch('/api/admin/patrons'),
         adminFetch('/api/admin/inventory'),
+        adminFetch('/api/admin/materials'),
         adminFetch('/api/admin/inquiries'),
         adminFetch('/api/admin/audit-log')
       ]);
 
       state.metrics = ov.metrics;
-      state.orders = ord.orders || [];
+      state.orders = (ord.orders || []).map(normalizeClientOrder);
       state.patrons = pat.patrons || [];
       state.festiveInventory = inv.festive || [];
       state.catalogInventory = inv.catalog || [];
+      state.rawMaterials = mat.materials || [];
       state.inquiries = inq.inquiries || [];
       state.auditLogs = aud.logs || [];
 
@@ -789,14 +964,51 @@
     }
   }
 
+  function normalizeClientOrder(raw) {
+    const amount = Math.max(0, Number(raw?.amount) || 0);
+    const paymentStatus = PAYMENT_STATUSES.includes(raw?.paymentStatus) ? raw.paymentStatus : 'Paid in Full';
+    let advanceAmount = typeof raw?.advanceAmount === 'number' && Number.isFinite(raw.advanceAmount)
+      ? Math.min(amount, Math.max(0, Math.round(raw.advanceAmount)))
+      : (paymentStatus === 'Paid in Full' ? amount : paymentStatus === '50% Advance Paid' ? Math.round(amount * 0.5) : 0);
+    let balanceDue = typeof raw?.balanceDue === 'number' && Number.isFinite(raw.balanceDue)
+      ? Math.min(amount, Math.max(0, Math.round(raw.balanceDue)))
+      : Math.max(0, amount - advanceAmount);
+    if (paymentStatus === 'Paid in Full') {
+      advanceAmount = amount;
+      balanceDue = 0;
+    }
+    return {
+      ...raw,
+      amount,
+      trackingStage: TRACKING_STAGES.includes(raw?.trackingStage) ? raw.trackingStage : 'Placed',
+      assignedArtisan: (raw?.assignedArtisan && String(raw.assignedArtisan).trim()) || 'Unassigned',
+      tailoringSubStage: TAILORING_SUBSTAGES.includes(raw?.tailoringSubStage) ? raw.tailoringSubStage : 'Fabric Sourcing',
+      fittingDate: raw?.fittingDate || '',
+      fittingStatus: FITTING_STATUSES.includes(raw?.fittingStatus) ? raw.fittingStatus : 'Not Required',
+      paymentStatus,
+      advanceAmount,
+      balanceDue,
+      courierPartner: raw?.courierPartner || '',
+      awbNumber: raw?.awbNumber || '',
+      dispatchBalanceOverride: Boolean(raw?.dispatchBalanceOverride),
+      invoiceNumber: raw?.invoiceNumber || ''
+    };
+  }
+
   function updateSidebarCounts() {
     const set = (id, val) => {
       const el = document.getElementById(id);
       if (el) el.textContent = String(val);
     };
+    const lowStockCount = state.rawMaterials.filter(m => Number(m.quantity) < Number(m.lowStockThreshold)).length;
     set('navCountOrders', state.orders.length);
     set('navCountPatrons', state.patrons.length);
-    set('navCountInventory', state.festiveInventory.length + state.catalogInventory.length);
+    set(
+      'navCountInventory',
+      lowStockCount > 0
+        ? `${state.festiveInventory.length + state.catalogInventory.length} · ${lowStockCount}!`
+        : state.festiveInventory.length + state.catalogInventory.length
+    );
     set('navCountInquiries', state.inquiries.length);
     set('navCountAudit', getActiveAuditEntries().length);
   }
@@ -818,19 +1030,442 @@
     }
   }
 
+  // ================= DATE FILTER & CSV EXPORT HELPERS =================
+  function getDateFilteredOrders() {
+    const now = new Date();
+    const preset = state.orderDatePreset || 'all';
+    if (preset === 'all') return state.orders;
+
+    return state.orders.filter(order => {
+      const dt = new Date(order.createdAt);
+      if (Number.isNaN(dt.getTime())) return true;
+
+      if (preset === 'this_month') {
+        return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth();
+      }
+      if (preset === 'last_30') {
+        const cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        return dt >= cutoff && dt <= now;
+      }
+      if (preset === 'custom') {
+        if (state.orderDateFrom) {
+          const from = new Date(`${state.orderDateFrom}T00:00:00`);
+          if (!Number.isNaN(from.getTime()) && dt < from) return false;
+        }
+        if (state.orderDateTo) {
+          const to = new Date(`${state.orderDateTo}T23:59:59.999`);
+          if (!Number.isNaN(to.getTime()) && dt > to) return false;
+        }
+        return true;
+      }
+      return true;
+    });
+  }
+
+  function sanitizeCsvCell(value) {
+    let str = String(value ?? '').replace(/\r?\n/g, ' ');
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = "'" + str;
+    }
+    if (str.includes('"') || str.includes(',')) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  }
+
+  function exportFilteredOrdersCsv(orders) {
+    if (!orders.length) {
+      showToast('No orders match the current filter to export.', true);
+      return;
+    }
+
+    const headers = [
+      'Order ID',
+      'Order Date',
+      'Patron Name',
+      'Patron Email',
+      'Stage',
+      'Tailoring Sub-Stage',
+      'Assigned Artisan',
+      'Fitting Date',
+      'Fitting Status',
+      'Ensembles',
+      'Order Total (INR)',
+      'Payment Status',
+      'Advance Paid (INR)',
+      'Balance Due (INR)',
+      'Courier Partner',
+      'AWB Number',
+      'Estimated Delivery',
+      'Invoice Number'
+    ];
+
+    const rows = orders.map(o => [
+      o.orderId,
+      formatTimestamp(o.createdAt).split(' · ')[0],
+      o.customerDetails?.name || 'Patron',
+      o.patronEmail || o.customerDetails?.email || '',
+      o.trackingStage,
+      o.trackingStage === 'Atelier Tailoring' ? o.tailoringSubStage : '—',
+      o.assignedArtisan || 'Unassigned',
+      o.fittingDate || '—',
+      o.fittingStatus || 'Not Required',
+      (o.items || []).map(it => `${it.code || 'VAS'} ${it.name} (Sz ${it.selectedSize || '40'} x${it.quantity || 1})`).join(' | '),
+      o.amount,
+      o.paymentStatus,
+      o.advanceAmount,
+      o.balanceDue,
+      o.courierPartner || '—',
+      o.awbNumber || '—',
+      o.estimatedDelivery || '—',
+      o.invoiceNumber || '—'
+    ]);
+
+    const csv = [headers, ...rows].map(r => r.map(sanitizeCsvCell).join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.download = `vastra-orders-${state.orderDatePreset}-${stamp}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Exported ${orders.length} filtered ${orders.length === 1 ? 'order' : 'orders'} to CSV.`);
+  }
+
+  // ================= PRINTABLE JOB CARD (NO PRICING / NO PATRON PII) =================
+  function openJobCardModal(order) {
+    const meas = order.patronMeasurements || {};
+    const latestHist = Array.isArray(order.stageHistory) && order.stageHistory.length
+      ? order.stageHistory[order.stageHistory.length - 1]
+      : null;
+    const printedAt = formatTimestamp(new Date().toISOString());
+
+    const itemsRows = (order.items || []).map((it, idx) => `
+      <tr>
+        <td class="tabular">${idx + 1}</td>
+        <td class="tabular">${escapeHtml(it.code || 'VAS')}</td>
+        <td><strong>${escapeHtml(it.name || 'Bespoke Ensemble')}</strong></td>
+        <td class="tabular">${escapeHtml(it.selectedSize || 'Custom')}</td>
+        <td class="num">${escapeHtml(it.quantity || 1)}</td>
+      </tr>
+    `).join('') || '<tr><td colspan="5">No ensembles recorded</td></tr>';
+
+    const html = `
+      <div class="doc-sheet">
+        <div class="doc-sheet__head">
+          <div>
+            <div class="doc-sheet__brand">Vastra</div>
+            <div class="doc-sheet__kicker">Atelier Floor Production Job Card · Internal Work Order</div>
+          </div>
+          <div class="doc-sheet__meta">
+            <div><strong>Order ID:</strong> ${escapeHtml(order.orderId)}</div>
+            <div><strong>Issued:</strong> ${escapeHtml(printedAt)}</div>
+            <div><strong>Est. Delivery:</strong> ${escapeHtml(order.estimatedDelivery || 'TBD')}</div>
+          </div>
+        </div>
+
+        <div class="doc-sheet__grid">
+          <div>
+            <div class="doc-sheet__section-label">Production Assignment</div>
+            <div><strong>Assigned Artisan:</strong> ${escapeHtml(order.assignedArtisan || 'Unassigned')}</div>
+            <div><strong>Current Stage:</strong> ${escapeHtml(order.trackingStage)}</div>
+            ${order.trackingStage === 'Atelier Tailoring' ? `<div><strong>Sub-Stage Milestone:</strong> ${escapeHtml(order.tailoringSubStage)}</div>` : ''}
+          </div>
+          <div>
+            <div class="doc-sheet__section-label">Fitting & Trial Schedule</div>
+            <div><strong>Fitting Status:</strong> ${escapeHtml(order.fittingStatus || 'Not Required')}</div>
+            <div><strong>Trial Date:</strong> ${escapeHtml(order.fittingDate || 'Not Scheduled')}</div>
+            <div style="font-size:0.74rem; color:#665D4F; margin-top:4px;">Pricing &amp; patron contact details intentionally omitted for workshop privacy.</div>
+          </div>
+        </div>
+
+        <div class="doc-sheet__section-label">Ensembles &amp; Specifications</div>
+        <table class="doc-sheet__table">
+          <thead>
+            <tr>
+              <th style="width:42px;">#</th>
+              <th style="width:120px;">SKU</th>
+              <th>Ensemble Description</th>
+              <th style="width:96px;">Size</th>
+              <th class="num" style="width:68px;">Qty</th>
+            </tr>
+          </thead>
+          <tbody>${itemsRows}</tbody>
+        </table>
+
+        <div class="doc-sheet__section-label">Custom Measurements Vault (C · W · KL · S · SL)</div>
+        <table class="doc-sheet__table">
+          <thead>
+            <tr>
+              <th>Chest (C)</th>
+              <th>Waist (W)</th>
+              <th>Kurta Length (KL)</th>
+              <th>Shoulder (S)</th>
+              <th>Sleeve Length (SL)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="tabular">
+              <td>${escapeHtml(meas.chest || 'Standard')}</td>
+              <td>${escapeHtml(meas.waist || 'Standard')}</td>
+              <td>${escapeHtml(meas.kurtaLength || 'Standard')}</td>
+              <td>${escapeHtml(meas.shoulder || 'Standard')}</td>
+              <td>${escapeHtml(meas.sleeveLength || 'Standard')}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="doc-sheet__section-label">Atelier Notes &amp; Craftsmanship Directives</div>
+        <div class="doc-sheet__note-box">
+          ${escapeHtml(latestHist?.note || 'Follow master pattern tolerances and complete final steam press & QC inspection prior to garment chamber packing.')}
+        </div>
+
+        <div class="doc-sheet__foot">
+          <span>Master Karigar Sign-Off: __________________________</span>
+          <span>QC Inspection Sign-Off: __________________________</span>
+        </div>
+      </div>
+    `;
+
+    const preview = document.getElementById('jobCardPreviewBody');
+    const printRoot = document.getElementById('tailoringSlipPrintRoot');
+    if (preview) preview.innerHTML = html;
+    if (printRoot) printRoot.innerHTML = html;
+
+    const dialog = document.getElementById('jobCardDialog');
+    if (dialog) dialog.showModal();
+  }
+
+  // ================= GST TAX INVOICE GENERATOR (ANDHRA PRADESH HOME STATE 37) =================
+  function detectDeliveryState(address = '') {
+    const addr = String(address || '').toLowerCase();
+    if (
+      addr.includes('andhra pradesh') ||
+      /\b(visakhapatnam|vizag|vijayawada|tirupati|guntur|nellore|kurnool|kakinada|rajahmundry|kadapa|anantapur|ongole|eluru|amaravati|chittoor|srikakulam)\b/.test(addr) ||
+      /\b5(1[5-9]|2[0-9]|3[0-5])\d{3}\b/.test(addr)
+    ) {
+      return 'Andhra Pradesh';
+    }
+    if (addr.includes('telangana') || addr.includes('hyderabad') || addr.includes('secunderabad') || /\b50\d{4}\b/.test(addr)) return 'Telangana';
+    if (addr.includes('karnataka') || addr.includes('bengaluru') || addr.includes('bangalore')) return 'Karnataka';
+    if (addr.includes('tamil nadu') || addr.includes('chennai')) return 'Tamil Nadu';
+    if (addr.includes('maharashtra') || addr.includes('mumbai') || addr.includes('pune')) return 'Maharashtra';
+    if (addr.includes('delhi') || addr.includes('new delhi')) return 'Delhi';
+    if (addr.includes('gujarat') || addr.includes('ahmedabad') || addr.includes('surat')) return 'Gujarat';
+    if (addr.includes('rajasthan') || addr.includes('jaipur')) return 'Rajasthan';
+    if (addr.includes('kerala') || addr.includes('kochi')) return 'Kerala';
+    if (addr.includes('west bengal') || addr.includes('kolkata')) return 'West Bengal';
+    return 'Andhra Pradesh';
+  }
+
+  function formatINRPrecise(num) {
+    const val = Number(num) || 0;
+    return '₹' + val.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function renderGstInvoiceMarkup(order, placeOfSupply) {
+    const isIntraState = placeOfSupply === VASTRA_GST_HOME_STATE;
+    const invoiceNumber = order.invoiceNumber || `VAS-AP-2627-${String(order.orderId || '0001').replace(/[^A-Z0-9]/gi, '').slice(-4).toUpperCase()}`;
+    const invoiceDate = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    const totalAmount = Math.max(0, Number(order.amount) || 0);
+    const taxableTotal = Math.round((totalAmount / 1.12) * 100) / 100;
+    const totalGst = Math.round((totalAmount - taxableTotal) * 100) / 100;
+    const cgst = isIntraState ? Math.round((totalGst / 2) * 100) / 100 : 0;
+    const sgst = isIntraState ? Math.round((totalGst - cgst) * 100) / 100 : 0;
+    const igst = isIntraState ? 0 : totalGst;
+
+    const items = Array.isArray(order.items) && order.items.length ? order.items : [{
+      code: 'VAS-BESPOKE',
+      name: 'Bespoke Couture Ensemble',
+      selectedSize: 'Custom',
+      quantity: 1,
+      price: totalAmount
+    }];
+
+    const itemRows = items.map((it, idx) => {
+      const qty = Math.max(1, Number(it.quantity) || 1);
+      const grossLine = (Number(it.price) || 0) * qty;
+      const taxableLine = Math.round((grossLine / 1.12) * 100) / 100;
+      const gstLine = Math.round((grossLine - taxableLine) * 100) / 100;
+      return `
+        <tr>
+          <td class="tabular">${idx + 1}</td>
+          <td>
+            <strong>${escapeHtml(it.name || 'Couture Ensemble')}</strong>
+            <div style="font-size:0.74rem; color:#5B5346;">SKU: ${escapeHtml(it.code || 'VAS')} · Size ${escapeHtml(it.selectedSize || 'Custom')}</div>
+          </td>
+          <td class="tabular">6203</td>
+          <td class="num">${qty}</td>
+          <td class="num">${formatINRPrecise(taxableLine)}</td>
+          <td class="num">${formatINRPrecise(gstLine)}</td>
+          <td class="num">${formatINRPrecise(grossLine)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    const html = `
+      <div class="doc-sheet gst-invoice">
+        <div class="doc-sheet__head">
+          <div>
+            <div class="doc-sheet__brand">Vastra</div>
+            <div class="doc-sheet__kicker">Tax Invoice (Original for Recipient)</div>
+            <div style="font-size:0.76rem; color:#4A4338; margin-top:6px; line-height:1.45;">
+              Vastra Haute Couture &amp; Bespoke Menswear Atelier<br>
+              Andhra Pradesh, India · State Code: ${VASTRA_GST_HOME_CODE}<br>
+              GSTIN: <span class="tabular"><strong>${VASTRA_GSTIN}</strong></span>
+            </div>
+          </div>
+          <div class="doc-sheet__meta">
+            <div><strong>Invoice No:</strong> ${escapeHtml(invoiceNumber)}</div>
+            <div><strong>Invoice Date:</strong> ${escapeHtml(invoiceDate)}</div>
+            <div><strong>Order Ref:</strong> ${escapeHtml(order.orderId)}</div>
+            <div><strong>Place of Supply:</strong> ${escapeHtml(placeOfSupply)}</div>
+            <div><strong>Supply Type:</strong> ${isIntraState ? 'Intra-State (CGST + SGST)' : 'Inter-State (IGST)'}</div>
+          </div>
+        </div>
+
+        <div class="doc-sheet__grid">
+          <div>
+            <div class="doc-sheet__section-label">Billed To (Patron)</div>
+            <div><strong>${escapeHtml(order.customerDetails?.name || 'Valued Patron')}</strong></div>
+            <div>${escapeHtml(order.customerDetails?.address || 'Address on file')}</div>
+            <div class="tabular" style="font-size:0.78rem; margin-top:3px;">${escapeHtml(order.customerDetails?.phone || '')}${order.patronEmail ? ` · ${escapeHtml(order.patronEmail)}` : ''}</div>
+          </div>
+          <div>
+            <div class="doc-sheet__section-label">Settlement &amp; Dispatch Details</div>
+            <div><strong>Payment Status:</strong> ${escapeHtml(order.paymentStatus)}</div>
+            <div><strong>Payment Method:</strong> ${escapeHtml(order.paymentMethod || 'Instant UPI')}</div>
+            ${order.transactionId ? `<div class="tabular" style="font-size:0.76rem;">Txn Ref: ${escapeHtml(order.transactionId)}</div>` : ''}
+            ${order.courierPartner || order.awbNumber ? `<div style="font-size:0.78rem; margin-top:2px;">Dispatch: ${escapeHtml(order.courierPartner || 'Courier')}${order.awbNumber ? ` · AWB ${escapeHtml(order.awbNumber)}` : ''}</div>` : ''}
+          </div>
+        </div>
+
+        <table class="doc-sheet__table">
+          <thead>
+            <tr>
+              <th style="width:36px;">#</th>
+              <th>Description of Goods</th>
+              <th style="width:68px;">HSN</th>
+              <th class="num" style="width:48px;">Qty</th>
+              <th class="num">Taxable Value</th>
+              <th class="num">GST (12%)</th>
+              <th class="num">Line Total</th>
+            </tr>
+          </thead>
+          <tbody>${itemRows}</tbody>
+        </table>
+
+        <div class="gst-totals-wrap">
+          <table class="gst-totals-table">
+            <tbody>
+              <tr>
+                <td>Taxable Value (Excl. GST)</td>
+                <td class="num">${formatINRPrecise(taxableTotal)}</td>
+              </tr>
+              ${isIntraState ? `
+                <tr>
+                  <td>CGST @ 6% (Andhra Pradesh)</td>
+                  <td class="num">${formatINRPrecise(cgst)}</td>
+                </tr>
+                <tr>
+                  <td>SGST @ 6% (Andhra Pradesh)</td>
+                  <td class="num">${formatINRPrecise(sgst)}</td>
+                </tr>
+              ` : `
+                <tr>
+                  <td>IGST @ 12% (${escapeHtml(placeOfSupply)})</td>
+                  <td class="num">${formatINRPrecise(igst)}</td>
+                </tr>
+              `}
+              <tr class="grand-total">
+                <td>Grand Total (INR · Incl. 12% GST)</td>
+                <td class="num">${formatINRPrecise(totalAmount)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="doc-sheet__foot">
+          <span>E. &amp; O.E. · Prices inclusive of 12% Apparel GST (HSN 6203).</span>
+          <span>Authorized Signatory · Vastra Atelier (${escapeHtml(adminProfile?.email || ALLOWED_ADMIN_EMAIL)})</span>
+        </div>
+      </div>
+    `;
+
+    const preview = document.getElementById('gstInvoicePreviewBody');
+    const printRoot = document.getElementById('tailoringSlipPrintRoot');
+    if (preview) preview.innerHTML = html;
+    if (printRoot) printRoot.innerHTML = html;
+    return { invoiceNumber, gstMode: isIntraState ? 'CGST 6% + SGST 6%' : 'IGST 12%' };
+  }
+
+  async function openGstInvoiceModal(order) {
+    const detectedState = detectDeliveryState(order.customerDetails?.address || '');
+    state.activeInvoiceOrderId = order.orderId;
+    state.activeInvoiceState = detectedState;
+
+    const stateSelect = document.getElementById('invoicePlaceOfSupply');
+    if (stateSelect) stateSelect.value = detectedState;
+
+    const { gstMode } = renderGstInvoiceMarkup(order, detectedState);
+    const dialog = document.getElementById('gstInvoiceDialog');
+    if (dialog) dialog.showModal();
+
+    try {
+      const res = await adminFetch(`/api/admin/orders/${encodeURIComponent(order.orderId)}/invoice-audit`, {
+        method: 'POST',
+        body: JSON.stringify({ placeOfSupply: detectedState, gstMode })
+      });
+      if (res.order) {
+        const idx = state.orders.findIndex(o => o.orderId === order.orderId);
+        if (idx !== -1) state.orders[idx] = normalizeClientOrder(res.order);
+        renderGstInvoiceMarkup(state.orders[idx] || order, detectedState);
+        window.VastraAdminFirebase?.syncOrderToFirestore?.(res.order).catch(() => {});
+      }
+      await logFirestoreAudit({
+        action: 'INVOICE_GENERATED',
+        category: 'ORDER',
+        outcome: 'SUCCESS',
+        target: order.orderId,
+        detail: `Generated GST Tax Invoice ${res.invoiceNumber || ''} · Place of Supply: ${detectedState} · ${gstMode} · Total: ${formatINR(order.amount)}`
+      });
+      showToast(`GST Tax Invoice ${res.invoiceNumber || ''} ready & logged to Security Audit.`);
+    } catch (err) {
+      showToast(err.message || 'Invoice generated locally; audit sync warning.', true);
+    }
+  }
+
   // ================= 1. OVERVIEW KPIs + ORDER MANAGEMENT =================
   function renderOrdersView(container) {
-    const m = state.metrics || {
-      totalRevenue: 0,
-      activeTailoring: 0,
-      pendingDispatches: 0,
-      totalPatrons: 0,
-      totalOrders: 0,
-      deliveredCount: 0
-    };
+    const dateScopedOrders = getDateFilteredOrders();
 
-    const filteredOrders = state.orders.filter(order => {
+    // Dynamically recalculate KPIs for active date range
+    const kpiRevenue = dateScopedOrders.reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
+    const kpiCollected = dateScopedOrders.reduce((sum, o) => sum + (Number(o.advanceAmount) || 0), 0);
+    const kpiBalanceDue = dateScopedOrders.reduce((sum, o) => sum + (Number(o.balanceDue) || 0), 0);
+    const kpiActiveTailoring = dateScopedOrders.filter(o => o.trackingStage === 'Atelier Tailoring').length;
+    const kpiPendingDispatches = dateScopedOrders.filter(o =>
+      !o.trackingStage || o.trackingStage === 'Placed' || o.trackingStage === 'Atelier Tailoring'
+    ).length;
+    const kpiDelivered = dateScopedOrders.filter(o => o.trackingStage === 'Delivered').length;
+    const totalPatrons = state.metrics?.totalPatrons ?? state.patrons.length;
+    const openInquiries = state.metrics?.openInquiries ?? 0;
+
+    // Build dynamic artisan filter options (preserve any custom assigned artisan names)
+    const artisanSet = new Set(MASTER_ARTISANS);
+    state.orders.forEach(o => {
+      if (o.assignedArtisan) artisanSet.add(o.assignedArtisan);
+    });
+    const artisanOptionsList = Array.from(artisanSet);
+
+    const filteredOrders = dateScopedOrders.filter(order => {
       if (state.orderStageFilter !== 'all' && order.trackingStage !== state.orderStageFilter) {
+        return false;
+      }
+      if (state.orderArtisanFilter !== 'all' && (order.assignedArtisan || 'Unassigned') !== state.orderArtisanFilter) {
         return false;
       }
       if (state.orderSearch.trim()) {
@@ -839,6 +1474,9 @@
           (order.orderId || '').toLowerCase().includes(q) ||
           (order.customerDetails?.name || '').toLowerCase().includes(q) ||
           (order.patronEmail || '').toLowerCase().includes(q) ||
+          (order.assignedArtisan || '').toLowerCase().includes(q) ||
+          (order.awbNumber || '').toLowerCase().includes(q) ||
+          (order.courierPartner || '').toLowerCase().includes(q) ||
           (order.customerDetails?.address || '').toLowerCase().includes(q) ||
           (order.items || []).some(it =>
             (it.name || '').toLowerCase().includes(q) || (it.code || '').toLowerCase().includes(q)
@@ -853,6 +1491,12 @@
       if (stage === 'Atelier Tailoring') return 'status-text--warn';
       if (stage === 'Dispatched') return 'status-text--gold';
       return '';
+    };
+
+    const paymentColorClass = (status) => {
+      if (status === 'Paid in Full') return 'status-text--ok';
+      if (status === '50% Advance Paid') return 'status-text--warn';
+      return 'status-text--danger';
     };
 
     const rowsHtml = filteredOrders.map(order => {
@@ -877,8 +1521,36 @@
         `<option value="${escapeHtml(st)}" ${order.trackingStage === st ? 'selected' : ''}>${escapeHtml(st)}</option>`
       ).join('');
 
+      const artisanOptions = artisanOptionsList.map(art =>
+        `<option value="${escapeHtml(art)}" ${order.assignedArtisan === art ? 'selected' : ''}>${escapeHtml(art)}</option>`
+      ).join('');
+
+      const subStageOptions = TAILORING_SUBSTAGES.map(sub =>
+        `<option value="${escapeHtml(sub)}" ${order.tailoringSubStage === sub ? 'selected' : ''}>${escapeHtml(sub)}</option>`
+      ).join('');
+
+      const fittingStatusOptions = FITTING_STATUSES.map(fs =>
+        `<option value="${escapeHtml(fs)}" ${order.fittingStatus === fs ? 'selected' : ''}>${escapeHtml(fs)}</option>`
+      ).join('');
+
+      const paymentStatusOptions = PAYMENT_STATUSES.map(ps =>
+        `<option value="${escapeHtml(ps)}" ${order.paymentStatus === ps ? 'selected' : ''}>${escapeHtml(ps)}</option>`
+      ).join('');
+
+      const courierOptions = [
+        '<option value="">Select Courier Partner</option>',
+        ...COURIER_PARTNERS.map(cp =>
+          `<option value="${escapeHtml(cp)}" ${order.courierPartner === cp ? 'selected' : ''}>${escapeHtml(cp)}</option>`
+        )
+      ].join('');
+
+      const isTailoring = order.trackingStage === 'Atelier Tailoring';
+      const showDispatchPanel = order.trackingStage === 'Dispatched' || Boolean(order.courierPartner || order.awbNumber);
+      const isSettled = order.balanceDue <= 0;
+      const showBalanceWarn = order.trackingStage === 'Dispatched' && order.balanceDue > 0;
+
       return `
-        <tr data-order-row="${escapeHtml(order.orderId)}">
+        <tr data-order-row="${escapeHtml(order.orderId)}" data-order-amount="${escapeHtml(order.amount)}">
           <td>
             <div class="tabular" style="color:var(--champagne); font-weight:500;">${escapeHtml(order.orderId)}</div>
             <div class="meta-line">
@@ -886,24 +1558,71 @@
               <span aria-hidden="true">·</span>
               <span>${escapeHtml(formatTimestamp(order.createdAt).split(' · ')[0])}</span>
             </div>
+            ${isTailoring ? `<div class="meta-line" style="color:var(--champagne);">${escapeHtml(order.tailoringSubStage)}</div>` : ''}
             <div style="margin-top:6px; color:var(--ivory); font-weight:500;">${escapeHtml(order.customerDetails?.name || 'Patron')}</div>
-            <div style="font-size:0.76rem; color:var(--beige);">${escapeHtml(order.patronEmail || order.customerDetails?.email || '')}</div>
+            <div style="font-size:0.75rem; color:var(--beige);">${escapeHtml(order.patronEmail || order.customerDetails?.email || '')}</div>
+            <div class="meta-line" style="margin-top:5px;">
+              <span>Karigar:</span>
+              <span style="color:var(--ivory);">${escapeHtml(order.assignedArtisan)}</span>
+            </div>
+            <div class="order-row-actions">
+              <button type="button" class="btn-micro" data-open-job-card="${escapeHtml(order.orderId)}" title="Print tailoring-floor Job Card (hides pricing & contact)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Print Job Card</span>
+              </button>
+              ${isSettled ? `
+                <button type="button" class="btn-micro btn-micro--gold" data-open-gst-invoice="${escapeHtml(order.orderId)}" title="Generate branded Andhra Pradesh 12% GST Tax Invoice">
+                  <span>Generate Invoice</span>
+                </button>
+              ` : ''}
+            </div>
           </td>
           <td>
             ${itemsSummary}
             <div class="meta-line" style="margin-top:6px;">
               <span>${escapeHtml(order.paymentMethod || 'Instant UPI')}</span>
               <span aria-hidden="true">·</span>
-              <span>Est. ${escapeHtml(order.estimatedDelivery || '4-6 Business Days')}</span>
+              <span class="status-text ${paymentColorClass(order.paymentStatus)}">${escapeHtml(order.paymentStatus)}</span>
             </div>
+            <div class="meta-line">
+              <span>Est. ${escapeHtml(order.estimatedDelivery || '4-6 Business Days')}</span>
+              ${order.fittingStatus !== 'Not Required' || order.fittingDate ? `<span aria-hidden="true">·</span><span>Fitting: ${escapeHtml(order.fittingStatus)}${order.fittingDate ? ' (' + escapeHtml(order.fittingDate) + ')' : ''}</span>` : ''}
+            </div>
+            ${order.courierPartner || order.awbNumber ? `
+              <div class="meta-line" style="color:var(--champagne);">
+                <span>${escapeHtml(order.courierPartner || 'Courier')}</span>
+                ${order.awbNumber ? `<span aria-hidden="true">·</span><span class="tabular">AWB ${escapeHtml(order.awbNumber)}</span>` : ''}
+              </div>
+            ` : ''}
           </td>
           <td>${measHtml}</td>
-          <td style="max-width:220px; color:var(--beige); font-size:0.8rem;">
+          <td style="max-width:205px; color:var(--beige); font-size:0.79rem;">
             ${escapeHtml(order.customerDetails?.address || 'Address pending')}
             ${order.customerDetails?.phone ? `<div class="tabular" style="margin-top:4px; color:var(--ivory); font-size:0.74rem;">${escapeHtml(order.customerDetails.phone)}</div>` : ''}
           </td>
-          <td class="num" style="color:var(--champagne); font-weight:500; white-space:nowrap;">
-            ${formatINR(order.amount)}
+          <td class="num payment-cell">
+            <div style="color:var(--champagne); font-weight:500; white-space:nowrap;">${formatINR(order.amount)}</div>
+            <div class="payment-status-line ${paymentColorClass(order.paymentStatus)}" data-pay-label="${escapeHtml(order.orderId)}">${escapeHtml(order.paymentStatus)}</div>
+            <div class="payment-breakdown" data-pay-breakdown="${escapeHtml(order.orderId)}" ${order.balanceDue > 0 ? '' : 'hidden'}>
+              <div>Advance: <span style="color:var(--ivory);" data-pay-adv-text="${escapeHtml(order.orderId)}">${formatINR(order.advanceAmount)}</span></div>
+              <div>Due: <span style="color:var(--danger);" data-pay-due-text="${escapeHtml(order.orderId)}">${formatINR(order.balanceDue)}</span></div>
+            </div>
+            <div class="payment-inline-controls">
+              <select data-pay-status="${escapeHtml(order.orderId)}" aria-label="Payment status for ${escapeHtml(order.orderId)}">
+                ${paymentStatusOptions}
+              </select>
+              <input
+                type="number"
+                min="0"
+                max="${escapeHtml(order.amount)}"
+                step="500"
+                data-pay-advance="${escapeHtml(order.orderId)}"
+                value="${escapeHtml(order.advanceAmount)}"
+                placeholder="Advance ₹"
+                aria-label="Advance paid in INR for ${escapeHtml(order.orderId)}"
+                ${order.paymentStatus === 'Paid in Full' ? 'hidden' : ''}
+              >
+            </div>
           </td>
           <td>
             <div class="stage-controller">
@@ -913,6 +1632,60 @@
                 </select>
                 <button type="button" class="btn-gold" style="min-height:36px; padding:6px 12px; font-size:0.72rem;" data-save-order="${escapeHtml(order.orderId)}">Save</button>
               </div>
+
+              <div class="order-ctrl-field">
+                <label class="order-ctrl-label" for="artisan-${escapeHtml(order.orderId)}">Assigned Artisan / Karigar</label>
+                <select id="artisan-${escapeHtml(order.orderId)}" class="inline-select" data-artisan-select="${escapeHtml(order.orderId)}">
+                  ${artisanOptions}
+                </select>
+              </div>
+
+              <div class="order-subpanel" data-substage-panel="${escapeHtml(order.orderId)}" ${isTailoring ? '' : 'hidden'}>
+                <label class="order-ctrl-label" for="substage-${escapeHtml(order.orderId)}">Tailoring Sub-Stage Milestone</label>
+                <select id="substage-${escapeHtml(order.orderId)}" class="inline-select" data-substage-select="${escapeHtml(order.orderId)}">
+                  ${subStageOptions}
+                </select>
+              </div>
+
+              <div class="order-ctrl-grid">
+                <div class="order-ctrl-field">
+                  <label class="order-ctrl-label" for="fitdate-${escapeHtml(order.orderId)}">Fitting / Trial Date</label>
+                  <input type="date" id="fitdate-${escapeHtml(order.orderId)}" class="stage-note-input tabular" data-fitting-date="${escapeHtml(order.orderId)}" value="${escapeHtml(order.fittingDate)}">
+                </div>
+                <div class="order-ctrl-field">
+                  <label class="order-ctrl-label" for="fitstatus-${escapeHtml(order.orderId)}">Fitting Status</label>
+                  <select id="fitstatus-${escapeHtml(order.orderId)}" class="inline-select" data-fitting-status="${escapeHtml(order.orderId)}">
+                    ${fittingStatusOptions}
+                  </select>
+                </div>
+              </div>
+
+              <div class="order-ctrl-field">
+                <label class="order-ctrl-label" for="estdel-${escapeHtml(order.orderId)}">Estimated Delivery</label>
+                <input type="text" id="estdel-${escapeHtml(order.orderId)}" class="stage-note-input" data-est-delivery="${escapeHtml(order.orderId)}" value="${escapeHtml(order.estimatedDelivery || '')}" placeholder="e.g. 4 Nov 2026">
+              </div>
+
+              <div class="order-subpanel order-subpanel--dispatch" data-dispatch-panel="${escapeHtml(order.orderId)}" ${showDispatchPanel ? '' : 'hidden'}>
+                <div class="order-ctrl-field">
+                  <label class="order-ctrl-label" for="courier-${escapeHtml(order.orderId)}">Courier Partner</label>
+                  <select id="courier-${escapeHtml(order.orderId)}" class="inline-select" data-courier-select="${escapeHtml(order.orderId)}">
+                    ${courierOptions}
+                  </select>
+                </div>
+                <div class="order-ctrl-field">
+                  <label class="order-ctrl-label" for="awb-${escapeHtml(order.orderId)}">AWB Tracking Number</label>
+                  <input type="text" id="awb-${escapeHtml(order.orderId)}" class="stage-note-input tabular" data-awb-input="${escapeHtml(order.orderId)}" value="${escapeHtml(order.awbNumber)}" placeholder="e.g. BD-8492019482">
+                </div>
+              </div>
+
+              <div class="dispatch-warn-box" data-balance-warn="${escapeHtml(order.orderId)}" ${showBalanceWarn ? '' : 'hidden'}>
+                <div><strong>Balance Due Alert:</strong> <span data-balance-warn-amt="${escapeHtml(order.orderId)}">${formatINR(order.balanceDue)}</span> remains unpaid before dispatch.</div>
+                <label class="dispatch-override-check">
+                  <input type="checkbox" data-dispatch-override="${escapeHtml(order.orderId)}" ${order.dispatchBalanceOverride ? 'checked' : ''}>
+                  <span>Chief Curator Override: authorize dispatch with unpaid balance</span>
+                </label>
+              </div>
+
               <input
                 type="text"
                 class="stage-note-input"
@@ -926,50 +1699,91 @@
       `;
     }).join('');
 
+    const presetLabels = {
+      all: 'All Time',
+      this_month: 'This Month',
+      last_30: 'Last 30 Days',
+      custom: 'Custom'
+    };
+
     container.innerHTML = `
+      <div class="kpi-datebar" aria-label="KPI Date Range Filter">
+        <div class="kpi-datebar__left">
+          <div class="segmented-bar" role="group" aria-label="Filter KPIs and orders by date range">
+            ${['all', 'this_month', 'last_30', 'custom'].map(preset => `
+              <button type="button" class="segmented-btn ${state.orderDatePreset === preset ? 'is-active' : ''}" data-date-preset="${preset}">
+                ${presetLabels[preset]}
+              </button>
+            `).join('')}
+          </div>
+          ${state.orderDatePreset === 'custom' ? `
+            <div class="kpi-datebar__custom">
+              <input type="date" id="kpiDateFrom" value="${escapeHtml(state.orderDateFrom)}" aria-label="From date">
+              <span style="color:var(--beige);">to</span>
+              <input type="date" id="kpiDateTo" value="${escapeHtml(state.orderDateTo)}" aria-label="To date">
+            </div>
+          ` : ''}
+        </div>
+        <div class="kpi-datebar__meta">
+          Showing ${dateScopedOrders.length} of ${state.orders.length} orders · ${escapeHtml(presetLabels[state.orderDatePreset])}
+        </div>
+      </div>
+
       <section class="kpi-strip" aria-label="Atelier Overview Metrics">
         <div class="kpi-tile">
           <div class="kpi-tile__label">Total Revenue (INR)</div>
-          <div class="kpi-tile__value kpi-tile__value--gold">${formatINR(m.totalRevenue)}</div>
-          <div class="kpi-tile__sub">${escapeHtml(m.totalOrders)} orders settled · ${escapeHtml(m.deliveredCount)} delivered</div>
+          <div class="kpi-tile__value kpi-tile__value--gold">${formatINR(kpiRevenue)}</div>
+          <div class="kpi-tile__sub">${escapeHtml(dateScopedOrders.length)} orders · ${kpiBalanceDue > 0 ? `${formatINR(kpiBalanceDue)} balance due` : `${escapeHtml(kpiDelivered)} delivered · ${formatINR(kpiCollected)} collected`}</div>
         </div>
         <div class="kpi-tile">
           <div class="kpi-tile__label">Active Orders in Tailoring</div>
-          <div class="kpi-tile__value">${escapeHtml(m.activeTailoring)}</div>
+          <div class="kpi-tile__value">${escapeHtml(kpiActiveTailoring)}</div>
           <div class="kpi-tile__sub">Currently at master craftsperson benches</div>
         </div>
         <div class="kpi-tile">
           <div class="kpi-tile__label">Pending Dispatches</div>
-          <div class="kpi-tile__value">${escapeHtml(m.pendingDispatches)}</div>
-          <div class="kpi-tile__sub">Placed & tailoring awaiting courier handoff</div>
+          <div class="kpi-tile__value">${escapeHtml(kpiPendingDispatches)}</div>
+          <div class="kpi-tile__sub">Placed &amp; tailoring awaiting courier handoff</div>
         </div>
         <div class="kpi-tile">
           <div class="kpi-tile__label">Total Registered Patrons</div>
-          <div class="kpi-tile__value">${escapeHtml(m.totalPatrons)}</div>
-          <div class="kpi-tile__sub">${escapeHtml(m.openInquiries || 0)} open bespoke inquiries</div>
+          <div class="kpi-tile__value">${escapeHtml(totalPatrons)}</div>
+          <div class="kpi-tile__sub">${escapeHtml(openInquiries)} open bespoke inquiries</div>
         </div>
       </section>
 
       <div class="section-head">
         <div>
-          <h2 class="section-head__title">Order Management & Live Stage Controller</h2>
-          <p class="section-head__desc">Update stages and atelier production notes in real time; changes appear immediately on each patron's /profile tracker.</p>
+          <h2 class="section-head__title">Order Management &amp; Live Atelier Workflow</h2>
+          <p class="section-head__desc">Assign master karigars, track tailoring sub-stages, manage milestone balances, print Job Cards &amp; GST Invoices, and sync Courier/AWB updates to /profile.</p>
         </div>
-        <button type="button" class="btn-outline" id="btnRefreshOrders">Refresh Ledger</button>
+        <div class="section-head__actions">
+          <button type="button" class="btn-outline" id="btnExportOrdersCsv">Export CSV</button>
+          <button type="button" class="btn-outline" id="btnRefreshOrders">Refresh Ledger</button>
+        </div>
       </div>
 
       <div class="toolbar-row">
         <div class="search-input-wrap">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="search" id="orderSearchInput" placeholder="Search VAS-ORD, patron name, email, ensemble..." value="${escapeHtml(state.orderSearch)}">
+          <input type="search" id="orderSearchInput" placeholder="Search VAS-ORD, patron, artisan, AWB, ensemble..." value="${escapeHtml(state.orderSearch)}">
         </div>
 
-        <div class="segmented-bar" role="group" aria-label="Filter orders by stage">
-          ${['all', ...TRACKING_STAGES].map(st => `
-            <button type="button" class="segmented-btn ${state.orderStageFilter === st ? 'is-active' : ''}" data-order-stage-filter="${escapeHtml(st)}">
-              ${escapeHtml(st === 'all' ? 'All Stages' : st)}
-            </button>
-          `).join('')}
+        <div class="toolbar-filters">
+          <select id="orderArtisanFilterSelect" class="filter-select" aria-label="Filter orders by assigned artisan">
+            <option value="all" ${state.orderArtisanFilter === 'all' ? 'selected' : ''}>All Artisans / Karigars</option>
+            ${artisanOptionsList.map(art => `
+              <option value="${escapeHtml(art)}" ${state.orderArtisanFilter === art ? 'selected' : ''}>${escapeHtml(art)}</option>
+            `).join('')}
+          </select>
+
+          <div class="segmented-bar" role="group" aria-label="Filter orders by stage">
+            ${['all', ...TRACKING_STAGES].map(st => `
+              <button type="button" class="segmented-btn ${state.orderStageFilter === st ? 'is-active' : ''}" data-order-stage-filter="${escapeHtml(st)}">
+                ${escapeHtml(st === 'all' ? 'All Stages' : st)}
+              </button>
+            `).join('')}
+          </div>
         </div>
       </div>
 
@@ -978,12 +1792,12 @@
           <table class="data-table">
             <thead>
               <tr>
-                <th>Order & Patron</th>
-                <th>Ensembles & Payment</th>
+                <th>Order &amp; Patron</th>
+                <th>Ensembles &amp; Payment</th>
                 <th>Custom Measurements</th>
                 <th>Delivery Address</th>
                 <th class="num">Total Paid</th>
-                <th>Stage & Atelier Note</th>
+                <th>Stage, Artisan &amp; Logistics</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
@@ -992,12 +1806,35 @@
       ` : `
         <div class="state-panel">
           <h3 class="state-panel__title">No Matching Orders</h3>
-          <p>Adjust your search query or stage filter to inspect other atelier orders.</p>
+          <p>Adjust your date range, artisan filter, search query, or stage filter to inspect other atelier orders.</p>
         </div>
       `}
     `;
 
-    // Bind controls
+    // Date-range preset handlers
+    container.querySelectorAll('[data-date-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.orderDatePreset = btn.dataset.datePreset;
+        renderOrdersView(container);
+      });
+    });
+
+    document.getElementById('kpiDateFrom')?.addEventListener('change', (e) => {
+      state.orderDateFrom = e.target.value;
+      renderOrdersView(container);
+    });
+    document.getElementById('kpiDateTo')?.addEventListener('change', (e) => {
+      state.orderDateTo = e.target.value;
+      renderOrdersView(container);
+    });
+
+    // CSV export & refresh
+    document.getElementById('btnExportOrdersCsv')?.addEventListener('click', () => {
+      exportFilteredOrdersCsv(filteredOrders);
+    });
+    document.getElementById('btnRefreshOrders')?.addEventListener('click', refreshAllData);
+
+    // Search, stage & artisan filter bindings
     const searchEl = document.getElementById('orderSearchInput');
     if (searchEl) {
       searchEl.addEventListener('input', (e) => {
@@ -1011,6 +1848,11 @@
       });
     }
 
+    document.getElementById('orderArtisanFilterSelect')?.addEventListener('change', (e) => {
+      state.orderArtisanFilter = e.target.value;
+      renderOrdersView(container);
+    });
+
     container.querySelectorAll('[data-order-stage-filter]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.orderStageFilter = btn.dataset.orderStageFilter;
@@ -1018,36 +1860,192 @@
       });
     });
 
-    document.getElementById('btnRefreshOrders')?.addEventListener('click', refreshAllData);
+    // Live progressive UI updates per order row (Sub-stage, Courier/AWB, Payment Split, Balance Due Dispatch Warning)
+    const syncRowProgressiveUI = (orderId) => {
+      const escId = CSS.escape(orderId);
+      const row = container.querySelector(`tr[data-order-row="${escId}"]`);
+      if (!row) return;
+      const amount = Math.max(0, Number(row.dataset.orderAmount) || 0);
+      const stageVal = row.querySelector(`[data-stage-select="${escId}"]`)?.value || 'Placed';
+      const payStatusEl = row.querySelector(`[data-pay-status="${escId}"]`);
+      const payAdvEl = row.querySelector(`[data-pay-advance="${escId}"]`);
+      const payBreakdownEl = row.querySelector(`[data-pay-breakdown="${escId}"]`);
+      const payLabelEl = row.querySelector(`[data-pay-label="${escId}"]`);
+      const payAdvTextEl = row.querySelector(`[data-pay-adv-text="${escId}"]`);
+      const payDueTextEl = row.querySelector(`[data-pay-due-text="${escId}"]`);
+      const subStagePanel = row.querySelector(`[data-substage-panel="${escId}"]`);
+      const dispatchPanel = row.querySelector(`[data-dispatch-panel="${escId}"]`);
+      const balanceWarnEl = row.querySelector(`[data-balance-warn="${escId}"]`);
+      const balanceWarnAmtEl = row.querySelector(`[data-balance-warn-amt="${escId}"]`);
 
+      const payStatus = payStatusEl?.value || 'Paid in Full';
+      let advVal = Number(payAdvEl?.value);
+      if (!Number.isFinite(advVal)) advVal = 0;
+      if (payStatus === 'Paid in Full') {
+        advVal = amount;
+        if (payAdvEl) {
+          payAdvEl.value = String(amount);
+          payAdvEl.hidden = true;
+        }
+      } else {
+        advVal = Math.min(amount, Math.max(0, Math.round(advVal)));
+        if (payAdvEl) payAdvEl.hidden = false;
+      }
+
+      const dueVal = Math.max(0, amount - advVal);
+      if (payLabelEl) {
+        payLabelEl.textContent = payStatus;
+        payLabelEl.className = `payment-status-line ${paymentColorClass(payStatus)}`;
+      }
+      if (payBreakdownEl) payBreakdownEl.hidden = dueVal <= 0;
+      if (payAdvTextEl) payAdvTextEl.textContent = formatINR(advVal);
+      if (payDueTextEl) payDueTextEl.textContent = formatINR(dueVal);
+
+      if (subStagePanel) subStagePanel.hidden = stageVal !== 'Atelier Tailoring';
+      if (dispatchPanel) {
+        const hasCourierVal = Boolean(
+          row.querySelector(`[data-courier-select="${escId}"]`)?.value ||
+          row.querySelector(`[data-awb-input="${escId}"]`)?.value?.trim()
+        );
+        dispatchPanel.hidden = stageVal !== 'Dispatched' && !hasCourierVal;
+      }
+      if (balanceWarnEl) {
+        balanceWarnEl.hidden = !(stageVal === 'Dispatched' && dueVal > 0);
+        if (balanceWarnAmtEl) balanceWarnAmtEl.textContent = formatINR(dueVal);
+      }
+    };
+
+    container.querySelectorAll('[data-stage-select]').forEach(sel => {
+      sel.addEventListener('change', () => syncRowProgressiveUI(sel.dataset.stageSelect));
+    });
+
+    container.querySelectorAll('[data-pay-status]').forEach(sel => {
+      sel.addEventListener('change', () => {
+        const orderId = sel.dataset.payStatus;
+        const escId = CSS.escape(orderId);
+        const row = container.querySelector(`tr[data-order-row="${escId}"]`);
+        const amount = Math.max(0, Number(row?.dataset.orderAmount) || 0);
+        const advInput = row?.querySelector(`[data-pay-advance="${escId}"]`);
+        if (advInput) {
+          if (sel.value === 'Paid in Full') advInput.value = String(amount);
+          else if (sel.value === '50% Advance Paid') advInput.value = String(Math.round(amount * 0.5));
+          else if (Number(advInput.value) >= amount) advInput.value = '0';
+        }
+        syncRowProgressiveUI(orderId);
+      });
+    });
+
+    container.querySelectorAll('[data-pay-advance]').forEach(inp => {
+      inp.addEventListener('input', () => syncRowProgressiveUI(inp.dataset.payAdvance));
+    });
+
+    // Job Card & GST Invoice buttons
+    container.querySelectorAll('[data-open-job-card]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ord = state.orders.find(o => o.orderId === btn.dataset.openJobCard);
+        if (ord) openJobCardModal(ord);
+      });
+    });
+
+    container.querySelectorAll('[data-open-gst-invoice]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ord = state.orders.find(o => o.orderId === btn.dataset.openGstInvoice);
+        if (ord) openGstInvoiceModal(ord);
+      });
+    });
+
+    // Save Order handler
     container.querySelectorAll('[data-save-order]').forEach(btn => {
       btn.addEventListener('click', async () => {
         const orderId = btn.dataset.saveOrder;
-        const selectEl = container.querySelector(`[data-stage-select="${CSS.escape(orderId)}"]`);
-        const noteEl = container.querySelector(`[data-note-input="${CSS.escape(orderId)}"]`);
-        const trackingStage = selectEl?.value || 'Placed';
-        const note = noteEl?.value?.trim() || '';
+        const escId = CSS.escape(orderId);
+        const row = container.querySelector(`tr[data-order-row="${escId}"]`);
         const existingOrder = state.orders.find(o => o.orderId === orderId);
         const prevStage = existingOrder?.trackingStage || 'Placed';
+        const prevArtisan = existingOrder?.assignedArtisan || 'Unassigned';
+        const amount = Math.max(0, Number(existingOrder?.amount) || 0);
+
+        const trackingStage = row?.querySelector(`[data-stage-select="${escId}"]`)?.value || 'Placed';
+        const assignedArtisan = row?.querySelector(`[data-artisan-select="${escId}"]`)?.value || 'Unassigned';
+        const tailoringSubStage = row?.querySelector(`[data-substage-select="${escId}"]`)?.value || 'Fabric Sourcing';
+        const fittingDate = row?.querySelector(`[data-fitting-date="${escId}"]`)?.value || '';
+        const fittingStatus = row?.querySelector(`[data-fitting-status="${escId}"]`)?.value || 'Not Required';
+        const estimatedDelivery = row?.querySelector(`[data-est-delivery="${escId}"]`)?.value?.trim() || '';
+        const paymentStatus = row?.querySelector(`[data-pay-status="${escId}"]`)?.value || 'Paid in Full';
+        const advanceInputVal = Number(row?.querySelector(`[data-pay-advance="${escId}"]`)?.value);
+        const advanceAmount = paymentStatus === 'Paid in Full'
+          ? amount
+          : (Number.isFinite(advanceInputVal) ? Math.min(amount, Math.max(0, Math.round(advanceInputVal))) : 0);
+        const balanceDue = Math.max(0, amount - advanceAmount);
+        const courierPartner = row?.querySelector(`[data-courier-select="${escId}"]`)?.value || '';
+        const awbNumber = row?.querySelector(`[data-awb-input="${escId}"]`)?.value?.trim() || '';
+        const dispatchBalanceOverride = Boolean(row?.querySelector(`[data-dispatch-override="${escId}"]`)?.checked);
+        const note = row?.querySelector(`[data-note-input="${escId}"]`)?.value?.trim() || '';
+
+        if (trackingStage === 'Dispatched' && balanceDue > 0 && !dispatchBalanceOverride) {
+          showToast(`Balance Due (${formatINR(balanceDue)}) — confirm Chief Curator Override to dispatch.`, true);
+          syncRowProgressiveUI(orderId);
+          return;
+        }
 
         btn.disabled = true;
         btn.textContent = 'Saving...';
         try {
-          await adminFetch(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
+          const res = await adminFetch(`/api/admin/orders/${encodeURIComponent(orderId)}`, {
             method: 'PATCH',
-            body: JSON.stringify({ trackingStage, note })
+            body: JSON.stringify({
+              trackingStage,
+              assignedArtisan,
+              tailoringSubStage,
+              fittingDate,
+              fittingStatus,
+              estimatedDelivery,
+              paymentStatus,
+              advanceAmount,
+              courierPartner,
+              awbNumber,
+              dispatchBalanceOverride,
+              note
+            })
           });
+
+          // Mirror order to Firestore when signed in via Firebase Google Sign-In
+          if (res.order) {
+            window.VastraAdminFirebase?.syncOrderToFirestore?.(res.order).catch(() => {});
+          }
+
+          if (assignedArtisan !== prevArtisan) {
+            await logFirestoreAudit({
+              action: 'ORDER_ARTISAN_ASSIGNED',
+              category: 'ORDER',
+              outcome: 'SUCCESS',
+              target: orderId,
+              detail: `Artisan assigned: ${prevArtisan} -> ${assignedArtisan}`
+            });
+          }
+
+          if (res.dispatchOverrideUsed) {
+            await logFirestoreAudit({
+              action: 'ORDER_DISPATCH_OVERRIDE',
+              category: 'ORDER',
+              outcome: 'GRANTED',
+              target: orderId,
+              detail: `Chief Curator overrode unpaid balance (${formatINR(balanceDue)} due) to dispatch via ${courierPartner || 'Courier TBD'}${awbNumber ? ' · AWB ' + awbNumber : ''}.`
+            });
+          }
+
           await logFirestoreAudit({
             action: 'ORDER_STAGE_UPDATED',
             category: 'ORDER',
             outcome: 'SUCCESS',
             target: orderId,
-            detail: `${prevStage} -> ${trackingStage}${note ? ' · ' + note : ''}`
+            detail: `${prevStage} -> ${trackingStage}${trackingStage === 'Atelier Tailoring' ? ' (' + tailoringSubStage + ')' : ''}${courierPartner || awbNumber ? ' · ' + (courierPartner || 'Courier') + (awbNumber ? ' ' + awbNumber : '') : ''}${note ? ' · ' + note : ''}`
           });
-          showToast(`Order ${orderId} updated to ${trackingStage} and synced to Patron Profile.`);
+
+          showToast(`Order ${orderId} saved & synced to Patron Profile.`);
           await refreshAllData();
         } catch (err) {
-          showToast(err.message || 'Failed to update order stage.', true);
+          showToast(err.message || 'Failed to update order.', true);
           btn.disabled = false;
           btn.textContent = 'Save';
         }
@@ -1242,8 +2240,183 @@
     if (dialog) dialog.showModal();
   }
 
-  // ================= 3. CATALOG & INVENTORY MANAGER (FESTIVE + CATALOG) =================
+  // ================= 3. CATALOG, INVENTORY & RAW MATERIALS MANAGER =================
   function renderInventoryView(container) {
+    const isMaterialsTab = state.inventoryCollection === 'materials';
+    const lowStockMaterials = state.rawMaterials.filter(m => Number(m.quantity) < Number(m.lowStockThreshold));
+
+    if (isMaterialsTab) {
+      const filteredMats = state.rawMaterials.filter(m => {
+        if (!state.inventorySearch.trim()) return true;
+        const q = state.inventorySearch.toLowerCase().trim();
+        return (
+          (m.sku || '').toLowerCase().includes(q) ||
+          (m.name || '').toLowerCase().includes(q) ||
+          (m.category || '').toLowerCase().includes(q) ||
+          (m.supplier || '').toLowerCase().includes(q)
+        );
+      });
+
+      const matRows = filteredMats.map(m => {
+        const isLow = Number(m.quantity) < Number(m.lowStockThreshold);
+        return `
+          <tr>
+            <td class="tabular" style="color:var(--champagne);">${escapeHtml(m.sku)}</td>
+            <td>
+              <div style="color:var(--ivory); font-weight:500;">${escapeHtml(m.name)}</div>
+              <div class="meta-line">
+                <span>${escapeHtml(m.category)}</span>
+                ${m.supplier ? `<span aria-hidden="true">·</span><span>${escapeHtml(m.supplier)}</span>` : ''}
+              </div>
+            </td>
+            <td class="num" style="color:${isLow ? 'var(--danger)' : 'var(--ivory)'}; font-weight:500;">
+              ${escapeHtml(m.quantity)} ${escapeHtml(m.unit)}
+            </td>
+            <td class="num" style="color:var(--beige);">
+              &lt; ${escapeHtml(m.lowStockThreshold)} ${escapeHtml(m.unit)}
+            </td>
+            <td>
+              <span class="status-text ${isLow ? 'status-text--danger' : 'status-text--ok'}">
+                ${isLow ? 'Low Stock · Reorder Needed' : 'Healthy Stock'}
+              </span>
+            </td>
+            <td>
+              <div class="qty-stepper">
+                <button type="button" class="qty-btn" data-mat-adjust="${escapeHtml(m.id)}" data-delta="-5" title="Deduct 5">-5</button>
+                <button type="button" class="qty-btn" data-mat-adjust="${escapeHtml(m.id)}" data-delta="-1" title="Deduct 1">-1</button>
+                <button type="button" class="qty-btn" data-mat-adjust="${escapeHtml(m.id)}" data-delta="1" title="Add 1">+1</button>
+                <button type="button" class="qty-btn" data-mat-adjust="${escapeHtml(m.id)}" data-delta="5" title="Add 5">+5</button>
+                <button type="button" class="btn-outline" style="min-height:30px; padding:4px 10px; font-size:0.7rem;" data-edit-material="${escapeHtml(m.id)}">Edit</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="section-head">
+          <div>
+            <h2 class="section-head__title">Catalog, Inventory &amp; Raw Materials</h2>
+            <p class="section-head__desc">Track meters and spools of core atelier fabrics, velvets, and pure zari with automatic low-stock threshold alerts.</p>
+          </div>
+          <button type="button" class="btn-gold" id="btnAddRawMaterial">Add Raw Material</button>
+        </div>
+
+        <div class="toolbar-row">
+          <div class="segmented-bar" role="group" aria-label="Select inventory tab">
+            <button type="button" class="segmented-btn" data-inv-col="catalog">
+              Clothing Catalog (${state.catalogInventory.length})
+            </button>
+            <button type="button" class="segmented-btn" data-inv-col="festive">
+              Festive Collection (${state.festiveInventory.length})
+            </button>
+            <button type="button" class="segmented-btn is-active" data-inv-col="materials">
+              Raw Materials &amp; Fabrics (${state.rawMaterials.length})${lowStockMaterials.length ? ` · ${lowStockMaterials.length} Low` : ''}
+            </button>
+          </div>
+
+          <div class="search-input-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="invSearchInput" placeholder="Search silk, velvet, zari, SKU, or supplier..." value="${escapeHtml(state.inventorySearch)}">
+          </div>
+        </div>
+
+        ${lowStockMaterials.length ? `
+          <div class="materials-alert-banner" role="status">
+            <div>
+              <strong>Low-Stock Alert (${lowStockMaterials.length}):</strong>
+              ${lowStockMaterials.map(m => `${escapeHtml(m.name)} (${escapeHtml(m.quantity)} ${escapeHtml(m.unit)})`).join(' · ')}
+            </div>
+            <span class="tabular" style="font-size:0.74rem;">Below reorder threshold</span>
+          </div>
+        ` : ''}
+
+        ${filteredMats.length ? `
+          <div class="table-frame">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>SKU</th>
+                  <th>Material &amp; Supplier</th>
+                  <th class="num">On Hand</th>
+                  <th class="num">Threshold</th>
+                  <th>Stock Status</th>
+                  <th style="text-align:right;">Quick Adjust &amp; Edit</th>
+                </tr>
+              </thead>
+              <tbody>${matRows}</tbody>
+            </table>
+          </div>
+        ` : `
+          <div class="state-panel">
+            <h3 class="state-panel__title">No Raw Materials Matched</h3>
+            <p>Adjust your search query or click "Add Raw Material" to log a new fabric or zari stock item.</p>
+          </div>
+        `}
+      `;
+
+      document.getElementById('btnAddRawMaterial')?.addEventListener('click', () => {
+        openMaterialModal('create', null);
+      });
+
+      container.querySelectorAll('[data-inv-col]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.inventoryCollection = btn.dataset.invCol;
+          renderInventoryView(container);
+        });
+      });
+
+      const searchEl = document.getElementById('invSearchInput');
+      if (searchEl) {
+        searchEl.addEventListener('input', (e) => {
+          state.inventorySearch = e.target.value;
+          renderInventoryView(container);
+          const refocused = document.getElementById('invSearchInput');
+          if (refocused) {
+            refocused.focus();
+            refocused.setSelectionRange(refocused.value.length, refocused.value.length);
+          }
+        });
+      }
+
+      container.querySelectorAll('[data-mat-adjust]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.matAdjust;
+          const delta = Number(btn.dataset.delta);
+          btn.disabled = true;
+          try {
+            const res = await adminFetch(`/api/admin/materials/${encodeURIComponent(id)}/adjust`, {
+              method: 'PATCH',
+              body: JSON.stringify({ delta })
+            });
+            if (res.material) {
+              window.VastraAdminFirebase?.syncRawMaterialToFirestore?.(res.material).catch(() => {});
+              await logFirestoreAudit({
+                action: 'MATERIAL_UPDATED',
+                category: 'INVENTORY',
+                outcome: 'SUCCESS',
+                target: res.material.sku || id,
+                detail: `Adjusted "${res.material.name}" (${delta >= 0 ? '+' : ''}${delta} ${res.material.unit}) -> ${res.material.quantity} ${res.material.unit}`
+              });
+              showToast(`${res.material.name}: ${res.material.quantity} ${res.material.unit} on hand.`);
+            }
+            await refreshAllData();
+          } catch (err) {
+            showToast(err.message || 'Unable to adjust stock.', true);
+            btn.disabled = false;
+          }
+        });
+      });
+
+      container.querySelectorAll('[data-edit-material]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mat = state.rawMaterials.find(m => m.id === btn.dataset.editMaterial);
+          if (mat) openMaterialModal('edit', mat);
+        });
+      });
+      return;
+    }
+
     const activeList = state.inventoryCollection === 'festive'
       ? state.festiveInventory
       : state.catalogInventory;
@@ -1305,19 +2478,22 @@
     container.innerHTML = `
       <div class="section-head">
         <div>
-          <h2 class="section-head__title">Catalog & Inventory Manager</h2>
-          <p class="section-head__desc">Add, edit, or toggle availability for new garments. Published items appear live on /clothing-catalog.</p>
+          <h2 class="section-head__title">Catalog, Inventory &amp; Raw Materials</h2>
+          <p class="section-head__desc">Add, edit, or toggle availability for garments, or switch to Raw Materials &amp; Fabrics to track fabric and zari stock alerts.</p>
         </div>
         <button type="button" class="btn-gold" id="btnAddEnsemble">Add New Garment</button>
       </div>
 
       <div class="toolbar-row">
-        <div class="segmented-bar" role="group" aria-label="Select collection">
+        <div class="segmented-bar" role="group" aria-label="Select inventory tab">
           <button type="button" class="segmented-btn ${state.inventoryCollection === 'catalog' ? 'is-active' : ''}" data-inv-col="catalog">
             Clothing Catalog (${state.catalogInventory.length})
           </button>
           <button type="button" class="segmented-btn ${state.inventoryCollection === 'festive' ? 'is-active' : ''}" data-inv-col="festive">
             Festive Collection (${state.festiveInventory.length})
+          </button>
+          <button type="button" class="segmented-btn" data-inv-col="materials">
+            Raw Materials &amp; Fabrics (${state.rawMaterials.length})${lowStockMaterials.length ? `<span class="alert-count-dot">· ${lowStockMaterials.length} Low</span>` : ''}
           </button>
         </div>
 
@@ -1333,7 +2509,7 @@
             <thead>
               <tr>
                 <th>Preview</th>
-                <th>Code & Ensemble</th>
+                <th>Code &amp; Ensemble</th>
                 <th class="num">Price (₹)</th>
                 <th>Availability</th>
                 <th style="text-align:right;">Actions</th>
@@ -1410,6 +2586,88 @@
         if (item) openInventoryModal('edit', item, col);
       });
     });
+  }
+
+  function openMaterialModal(mode, material) {
+    const dialog = document.getElementById('materialDialog');
+    if (!dialog) return;
+
+    document.getElementById('matDialogTitle').textContent = mode === 'edit' ? `Edit Material · ${material.sku}` : 'Add Raw Material';
+    document.getElementById('matMode').value = mode;
+    document.getElementById('matOriginalId').value = material?.id || '';
+    document.getElementById('matSku').value = material?.sku || 'MAT-SLK-';
+    document.getElementById('matCategory').value = material?.category || 'Silk Fabrics';
+    document.getElementById('matName').value = material?.name || '';
+    document.getElementById('matQuantity').value = material?.quantity ?? 20;
+    document.getElementById('matUnit').value = material?.unit || 'meters';
+    document.getElementById('matThreshold').value = material?.lowStockThreshold ?? 10;
+    document.getElementById('matSupplier').value = material?.supplier || '';
+
+    dialog.showModal();
+  }
+
+  async function handleMaterialFormSubmit(e) {
+    e.preventDefault();
+    const mode = document.getElementById('matMode').value;
+    const originalId = document.getElementById('matOriginalId').value;
+    const saveBtn = document.getElementById('saveMatBtn');
+
+    const payload = {
+      sku: document.getElementById('matSku').value.trim(),
+      category: document.getElementById('matCategory').value.trim(),
+      name: document.getElementById('matName').value.trim(),
+      quantity: Number(document.getElementById('matQuantity').value),
+      unit: document.getElementById('matUnit').value,
+      lowStockThreshold: Number(document.getElementById('matThreshold').value),
+      supplier: document.getElementById('matSupplier').value.trim()
+    };
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving...';
+
+    try {
+      let res;
+      if (mode === 'edit') {
+        res = await adminFetch(`/api/admin/materials/${encodeURIComponent(originalId)}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload)
+        });
+        await logFirestoreAudit({
+          action: 'MATERIAL_UPDATED',
+          category: 'INVENTORY',
+          outcome: 'SUCCESS',
+          target: res.material?.sku || payload.sku,
+          detail: `Updated raw material "${payload.name}" (${payload.quantity} ${payload.unit}, alert < ${payload.lowStockThreshold})`
+        });
+        showToast(`Updated ${payload.name}.`);
+      } else {
+        res = await adminFetch('/api/admin/materials', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        await logFirestoreAudit({
+          action: 'MATERIAL_CREATED',
+          category: 'INVENTORY',
+          outcome: 'SUCCESS',
+          target: res.material?.sku || payload.sku,
+          detail: `Added raw material "${payload.name}" (${payload.quantity} ${payload.unit}, alert < ${payload.lowStockThreshold})`
+        });
+        showToast(`Added ${payload.name} to Raw Materials.`);
+      }
+
+      if (res?.material) {
+        window.VastraAdminFirebase?.syncRawMaterialToFirestore?.(res.material).catch(() => {});
+      }
+
+      document.getElementById('materialDialog')?.close();
+      state.inventoryCollection = 'materials';
+      await refreshAllData();
+    } catch (err) {
+      showToast(err.message || 'Unable to save raw material.', true);
+    } finally {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save Material';
+    }
   }
 
   function openInventoryModal(mode, item, collection) {
@@ -1927,6 +3185,31 @@
       if (status.idleTimeoutMs) idleTimeoutMs = Number(status.idleTimeoutMs);
     } catch {
       // Fallback to gate with default status
+    }
+
+    // If Chief Curator is already verified via Firebase Google Sign-In, verify live ID token server-side
+    try {
+      const bridge = window.VastraAdminFirebase;
+      if (bridge && typeof bridge.getVerifiedIdToken === 'function') {
+        const idToken = await bridge.getVerifiedIdToken();
+        if (idToken) {
+          const authRes = await fetch('/api/admin/auth/firebase', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken })
+          });
+          const data = await authRes.json().catch(() => null);
+          if (authRes.ok && data?.success && data.token && data.admin) {
+            await enterAuthenticatedWorkspace(data.token, data.admin, data.idleTimeoutMs, {
+              recordFirestoreLogin: true,
+              authDetail: 'Chief Curator verified automatically from active Firebase Google Sign-In session.'
+            });
+            return;
+          }
+        }
+      }
+    } catch {
+      // Fall through cleanly to the zero-leakage access gate
     }
 
     renderGate();

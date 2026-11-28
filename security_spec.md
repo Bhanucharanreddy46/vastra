@@ -24,3 +24,22 @@
 10. **Invalid Enum Value**: Sending `action: "DROP_DATABASE"` or `outcome: "HACKED"` outside the blueprint allowlists.
 11. **Unfiltered List Scrape by Non-Admin**: Authenticated non-admin attempting `list` on `/audit_logs` or `/inquiries`.
 12. **Document ID Mismatch**: Path `/audit_logs/aud-100` with payload `{ id: "aud-999", ... }` failing `data.id == logId`.
+
+## 3. Patron Wishlist Data Invariants (`/users/{userId}/wishlist/{itemId}`)
+
+1. **Strict Owner Isolation (PII & Private Preferences)**: Only an authenticated, email-verified user where `request.auth.uid == userId` can `get`, `list`, `create`, `update`, or `delete` documents in `/users/{userId}/wishlist/{itemId}`.
+2. **Identity & Path Integrity**: On every `create` and `update`, `data.id == itemId`, `data.userId == userId == request.auth.uid`, and both `userId` and `itemId` pass `isValidId()`.
+3. **Strict Allowlist & Bounded Fields**: Every `WishlistItem` enforces exact `hasAll` + `hasOnly`, string `.size()` limits, bounded numeric price/discount fields, and strict `selectedSize in ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL']`.
+4. **Immutable Creation & Action-Scoped Updates**: On `update`, `id`, `userId`, and `savedAt` are immutable, `updatedAt == request.time`, and `affectedKeys().hasOnly(['selectedSize', 'salePrice', 'regularPrice', 'discountPercent', 'updatedAt'])`.
+5. **Server Timestamp Mandate**: `savedAt == request.time` on create; `updatedAt == request.time` on create and update.
+6. **Secure List Enforcement**: `allow list` validates `isVerifiedUser() && isValidId(userId) && userId == request.auth.uid && resource.data.userId == request.auth.uid` with zero DB reads.
+
+## 4. Wishlist Adversarial Cases (Must All Return PERMISSION_DENIED)
+
+13. **Cross-Patron Wishlist Read/Write**: Verified patron `patron-uid-003` attempting `get`, `list`, `create`, or `delete` on `/users/patron-uid-999/wishlist/vas-cat-001`.
+14. **Unverified Patron Wishlist Write**: User with `email_verified: false` attempting `create` on their own `/users/{uid}/wishlist/vas-cat-001`.
+15. **Wishlist Shadow Field Injection**: Owner sending extra field `promoDiscount: 99` or `role: "admin"` during create or update.
+16. **Wishlist Forged Timestamp**: Owner sending client-provided `savedAt` or `updatedAt` instead of `request.time`.
+17. **Wishlist Size Enum & Price Poisoning**: Owner sending `selectedSize: "FREE_COUTURE"` or `salePrice: -500` or 2000-character `name`.
+18. **Wishlist Immutable Field Tampering**: Owner attempting `update` that mutates `savedAt`, `userId`, or `code`.
+

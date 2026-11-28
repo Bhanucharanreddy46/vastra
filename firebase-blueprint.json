@@ -115,9 +115,14 @@
             "LOGOUT",
             "SESSION_TIMEOUT",
             "ORDER_STAGE_UPDATED",
+            "ORDER_ARTISAN_ASSIGNED",
+            "ORDER_DISPATCH_OVERRIDE",
+            "INVOICE_GENERATED",
             "INVENTORY_CREATED",
             "INVENTORY_UPDATED",
             "INVENTORY_TOGGLED",
+            "MATERIAL_CREATED",
+            "MATERIAL_UPDATED",
             "INQUIRY_UPDATED",
             "AUDIT_LOG_PRUNED"
           ],
@@ -141,6 +146,85 @@
         "timestamp": { "type": "string", "format": "date-time", "description": "Server-enforced Firestore timestamp (request.time)" }
       },
       "required": ["id", "userEmail", "actorUid", "action", "category", "outcome", "target", "detail", "source", "timestamp"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Mirrored bespoke couture order record tracking tailoring milestones, master artisan assignment, fitting appointments, split payment status, and courier/AWB logistics.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "patronEmail": { "type": "string", "format": "email", "maxLength": 254 },
+        "trackingStage": { "type": "string", "maxLength": 40, "enum": ["Placed", "Atelier Tailoring", "Dispatched", "Delivered"] },
+        "status": { "type": "string", "maxLength": 40 },
+        "assignedArtisan": { "type": "string", "maxLength": 120 },
+        "tailoringSubStage": {
+          "type": "string",
+          "maxLength": 64,
+          "enum": ["Fabric Sourcing", "Pattern Cutting", "Hand Embroidery / Zardozi", "First Fitting", "Final Finishing & QC"]
+        },
+        "fittingDate": { "type": "string", "maxLength": 32 },
+        "fittingStatus": { "type": "string", "maxLength": 32, "enum": ["Not Required", "Scheduled", "Completed"] },
+        "estimatedDelivery": { "type": "string", "maxLength": 100 },
+        "paymentStatus": { "type": "string", "maxLength": 40, "enum": ["Paid in Full", "50% Advance Paid", "Balance Due"] },
+        "amount": { "type": "number" },
+        "advanceAmount": { "type": "number" },
+        "balanceDue": { "type": "number" },
+        "courierPartner": { "type": "string", "maxLength": 64 },
+        "awbNumber": { "type": "string", "maxLength": 100 },
+        "dispatchBalanceOverride": { "type": "boolean" },
+        "invoiceNumber": { "type": "string", "maxLength": 64 },
+        "latestNote": { "type": "string", "maxLength": 600 },
+        "updatedBy": { "type": "string", "format": "email", "maxLength": 254 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "orderId", "patronEmail", "trackingStage", "status",
+        "assignedArtisan", "tailoringSubStage", "fittingDate", "fittingStatus",
+        "estimatedDelivery", "paymentStatus", "amount", "advanceAmount",
+        "balanceDue", "courierPartner", "awbNumber", "dispatchBalanceOverride",
+        "invoiceNumber", "latestNote", "updatedBy", "updatedAt"
+      ]
+    },
+    "RawMaterial": {
+      "title": "RawMaterial",
+      "description": "Core atelier fabric, silk, velvet, and zari inventory tracked with low-stock warning thresholds.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sku": { "type": "string", "maxLength": 64, "pattern": "^[A-Z0-9\\-]+$" },
+        "name": { "type": "string", "maxLength": 160 },
+        "category": { "type": "string", "maxLength": 80 },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 24, "enum": ["meters", "spools", "pieces", "grams", "rolls"] },
+        "lowStockThreshold": { "type": "number" },
+        "supplier": { "type": "string", "maxLength": 160 },
+        "updatedBy": { "type": "string", "format": "email", "maxLength": 254 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "sku", "name", "category", "quantity", "unit", "lowStockThreshold", "supplier", "updatedBy", "updatedAt"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "A patron's saved Vastra ensemble synced across devices in their private Firestore wishlist subcollection.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Product identifier matching the Firestore document ID" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$", "description": "Owner Firebase Auth UID matching the parent user path" },
+        "code": { "type": "string", "maxLength": 64, "description": "Atelier garment SKU or code" },
+        "name": { "type": "string", "maxLength": 200, "description": "Display title of the saved ensemble" },
+        "salePrice": { "type": "number", "description": "Current sale price in INR" },
+        "regularPrice": { "type": "number", "description": "Original regular price in INR" },
+        "discountPercent": { "type": "number", "description": "Discount percentage (0-95)" },
+        "image": { "type": "string", "maxLength": 500, "description": "Primary product image URL" },
+        "silhouette": { "type": "string", "maxLength": 100, "description": "Garment silhouette category" },
+        "fabric": { "type": "string", "maxLength": 120, "description": "Primary textile or weave" },
+        "craft": { "type": "string", "maxLength": 120, "description": "Artisanal craft or technique" },
+        "selectedSize": { "type": "string", "maxLength": 10, "enum": ["XS", "S", "M", "L", "XL", "2XL", "3XL"], "description": "Preferred garment size" },
+        "savedAt": { "type": "string", "format": "date-time", "description": "Immutable server timestamp when saved (request.time)" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of the latest update (request.time)" }
+      },
+      "required": ["id", "userId", "code", "name", "salePrice", "regularPrice", "discountPercent", "image", "silhouette", "fabric", "craft", "selectedSize", "savedAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -160,9 +244,21 @@
       "schema": "Inquiry",
       "description": "Customer order consultations and bespoke atelier inquiries."
     },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Bespoke couture order workflow, artisan assignments, milestone payments, and courier/AWB tracking synced between Admin Console and Patron Profile."
+    },
+    "/raw_materials/{materialId}": {
+      "schema": "RawMaterial",
+      "description": "Atelier raw textile, silk, velvet, and zari stock ledger with low-stock threshold alerts."
+    },
     "/audit_logs/{logId}": {
       "schema": "AuditLog",
-      "description": "Persistent Chief Curator audit trail for all admin logins, order updates, inquiry updates, and inventory mutations."
+      "description": "Persistent Chief Curator audit trail for all admin logins, order updates, artisan assignments, invoice generations, material updates, inquiry updates, and inventory mutations."
+    },
+    "/users/{userId}/wishlist/{itemId}": {
+      "schema": "WishlistItem",
+      "description": "Owner-isolated per-patron wishlist items synchronized in real time across devices."
     }
   }
 }

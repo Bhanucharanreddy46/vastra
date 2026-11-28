@@ -86,9 +86,15 @@
       return this.user;
     },
 
-    logout() {
+    async logout() {
       localStorage.removeItem(STORAGE_KEY);
       this.user = null;
+      if (window.VastraWishlist && typeof window.VastraWishlist.handleSignOut === 'function') {
+        window.VastraWishlist.handleSignOut();
+      }
+      if (window.VastraFirebase && typeof window.VastraFirebase.signOutFirebase === 'function') {
+        await window.VastraFirebase.signOutFirebase();
+      }
       window.dispatchEvent(new CustomEvent('vastra-auth-changed', { detail: { user: null } }));
 
       // If on profile page, redirect home
@@ -97,6 +103,39 @@
       } else {
         window.location.reload();
       }
+    },
+
+    async signInWithFirebaseGoogle() {
+      if (!window.VastraFirebase || typeof window.VastraFirebase.signInWithGoogle !== 'function') {
+        throw new Error('Google Sign-In is initializing. Please try again in a moment.');
+      }
+      const fbUser = await window.VastraFirebase.signInWithGoogle();
+      if (!fbUser || !fbUser.email) {
+        throw new Error('Could not complete Google Sign-In.');
+      }
+      const displayName = fbUser.displayName || fbUser.email.split('@')[0];
+      const patronUser = {
+        uid: fbUser.uid,
+        name: displayName,
+        email: fbUser.email.toLowerCase().trim(),
+        phone: '+91 94402 09898',
+        picture: fbUser.photoURL || '',
+        tier: fbUser.email.toLowerCase().trim() === CHIEF_CURATOR_EMAIL
+          ? 'VIP Haute Patrons Club'
+          : 'Google Verified Patron',
+        memberSince: 'October 2026',
+        authMethod: 'Firebase Google Sign-In',
+        firebaseBacked: true,
+        avatarInitial: displayName.charAt(0).toUpperCase()
+      };
+      this.saveSession(patronUser);
+      return patronUser;
+    },
+
+    openGate(options = {}) {
+      const dismissible = options.dismissible !== false;
+      this.renderGateDOM({ dismissible });
+      this.lockScroll();
     },
 
     // Fast-pass 1-click VIP login for testing & Bhanu Charan Reddy
@@ -234,8 +273,9 @@
       }
     },
 
-    renderGateDOM() {
+    renderGateDOM(options = {}) {
       if (document.getElementById('vastraGateCurtain')) return;
+      const dismissible = Boolean(options.dismissible);
 
       const curtain = document.createElement('div');
       curtain.id = 'vastraGateCurtain';
@@ -246,6 +286,7 @@
 
       curtain.innerHTML = `
         <div class="vastra-gate-card">
+          ${dismissible ? '<button type="button" class="vastra-gate-close" id="btnCloseGate" aria-label="Close sign in dialog">×</button>' : ''}
           <div class="vastra-gate-emblem">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4">
               <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
@@ -321,10 +362,22 @@
       `;
 
       document.body.appendChild(curtain);
-      this.bindGateEvents(curtain);
+      this.bindGateEvents(curtain, dismissible);
     },
 
-    bindGateEvents(curtain) {
+    bindGateEvents(curtain, dismissible = false) {
+      const closeBtn = curtain.querySelector('#btnCloseGate');
+      if (dismissible && closeBtn) {
+        const dismiss = () => {
+          this.unlockScroll();
+          this.hideGate();
+        };
+        closeBtn.addEventListener('click', dismiss);
+        curtain.addEventListener('click', (e) => {
+          if (e.target === curtain) dismiss();
+        });
+      }
+
       const vipBtn = curtain.querySelector('#btnVipFastPass');
       if (vipBtn) {
         vipBtn.addEventListener('click', () => {
@@ -332,10 +385,30 @@
         });
       }
 
+      const errorMsg = curtain.querySelector('#gateError');
       const manualGoogleBtn = curtain.querySelector('#btnManualGoogle');
       if (manualGoogleBtn) {
-        manualGoogleBtn.addEventListener('click', () => {
-          // If native prompt is available, trigger it; else instant Google session
+        manualGoogleBtn.addEventListener('click', async () => {
+          if (errorMsg) errorMsg.style.display = 'none';
+          if (window.VastraFirebase && typeof window.VastraFirebase.signInWithGoogle === 'function') {
+            manualGoogleBtn.disabled = true;
+            try {
+              await this.signInWithFirebaseGoogle();
+              return;
+            } catch (err) {
+              const msg = err && err.code === 'auth/popup-closed-by-user'
+                ? 'Google sign-in window was closed before completing.'
+                : (err?.message || 'Google Sign-In could not be completed. You may use Patron Email or VIP Fast Pass.');
+              if (errorMsg) {
+                errorMsg.textContent = msg;
+                errorMsg.style.display = 'block';
+              }
+            } finally {
+              manualGoogleBtn.disabled = false;
+            }
+            return;
+          }
+          // Fallback if Firebase SDK is not loaded on this page
           if (window.google?.accounts?.id?.prompt) {
             window.google.accounts.id.prompt((notification) => {
               if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
@@ -354,7 +427,6 @@
       const fieldPhoneBox = curtain.querySelector('#fieldPhoneBox');
       const submitBtn = curtain.querySelector('#btnGateSubmit');
       const form = curtain.querySelector('#gateAuthForm');
-      const errorMsg = curtain.querySelector('#gateError');
 
       let mode = 'signin';
 
@@ -465,20 +537,31 @@
       if (!this.user) return;
       if (window.location.pathname.startsWith('/profile')) return;
 
-      const initial = (this.user.name || this.user.email || 'V').charAt(0).toUpperCase();
+      const label = `My Profile (${this.user.email || this.user.name || 'Patron'})`;
 
-      // Look for standard header actions
+      // If a clean icon-only profile trigger already exists in the header, update its accessible metadata only
+      const existingProfileBtn = document.getElementById('navPatronProfileBtn') || document.getElementById('sfAccountBtn');
+      if (existingProfileBtn) {
+        existingProfileBtn.setAttribute('aria-label', label);
+        existingProfileBtn.setAttribute('title', label);
+        return;
+      }
+
+      // Fallback injection for secondary pages without a built-in profile icon
       const navActions = document.querySelector('.nav__actions') || document.querySelector('.header__actions');
-      if (navActions && !document.getElementById('navPatronProfileBtn')) {
+      if (navActions) {
         const profileBtn = document.createElement('a');
         profileBtn.id = 'navPatronProfileBtn';
         profileBtn.href = '/profile';
-        profileBtn.className = 'patron-nav-btn';
+        profileBtn.className = 'nav-icon-btn nav-profile-btn';
+        profileBtn.setAttribute('aria-label', label);
+        profileBtn.setAttribute('title', label);
         profileBtn.innerHTML = `
-          <span class="patron-nav-avatar">${initial}</span>
-          <span>My Profile</span>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M4.5 20c1.7-3.6 4.6-5.2 7.5-5.2s5.8 1.6 7.5 5.2"/>
+          </svg>
         `;
-        // Insert right before or after bag button
         const openCartBtn = navActions.querySelector('#openCartBtn');
         if (openCartBtn) {
           navActions.insertBefore(profileBtn, openCartBtn);
@@ -491,6 +574,28 @@
 
   // Expose globally
   window.VastraAuth = VastraAuth;
+
+  // Keep Patron session aligned if Firebase Auth restores a signed-in Google user
+  window.addEventListener('vastra-firebase-patron-auth', (e) => {
+    const fbUser = e.detail?.user;
+    if (fbUser && fbUser.email && fbUser.emailVerified && !VastraAuth.isAuthenticated()) {
+      const displayName = fbUser.displayName || fbUser.email.split('@')[0];
+      VastraAuth.saveSession({
+        uid: fbUser.uid,
+        name: displayName,
+        email: fbUser.email.toLowerCase().trim(),
+        phone: '+91 94402 09898',
+        picture: fbUser.photoURL || '',
+        tier: fbUser.email.toLowerCase().trim() === CHIEF_CURATOR_EMAIL
+          ? 'VIP Haute Patrons Club'
+          : 'Google Verified Patron',
+        memberSince: 'October 2026',
+        authMethod: 'Firebase Google Sign-In',
+        firebaseBacked: true,
+        avatarInitial: displayName.charAt(0).toUpperCase()
+      });
+    }
+  });
 
   // Auto-initialize when DOM is ready
   if (document.readyState === 'loading') {

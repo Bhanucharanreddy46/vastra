@@ -25,6 +25,14 @@
     </nav>
 
     <div class="profile-header-actions">
+      <button type="button" class="cart-nav-btn profile-wishlist-nav-btn" id="openWishlistBtn" data-wishlist-trigger aria-label="View Saved Wishlist">
+        <span class="cart-nav-icon">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </span>
+        <span class="cart-nav-text">Wishlist</span>
+        <span class="cart-count-badge wishlist-count-badge" id="wishlistCountBadge">0</span>
+      </button>
+
       <button class="cart-nav-btn" id="openCartBtn" aria-label="Open Shopping Bag">
         <span class="cart-nav-icon">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
@@ -60,10 +68,13 @@
     <!-- Tabs Bar -->
     <div class="profile-tabs-bar" role="tablist">
       <button type="button" class="profile-tab active" data-target="panelOrders" role="tab" aria-selected="true">
-        Order Tracking & History (<span id="ordersCount">0</span>)
+        Order Tracking &amp; History (<span id="ordersCount">0</span>)
+      </button>
+      <button type="button" class="profile-tab" data-target="panelWishlist" role="tab" aria-selected="false">
+        Saved Wishlist (<span id="profileWishlistCount">0</span>)
       </button>
       <button type="button" class="profile-tab" data-target="panelAddress" role="tab" aria-selected="false">
-        Delivery Address & Details
+        Delivery Address &amp; Details
       </button>
       <button type="button" class="profile-tab" data-target="panelMeasurements" role="tab" aria-selected="false">
         Bespoke Measurements
@@ -82,6 +93,18 @@
           <p style="letter-spacing:0.2em; text-transform:uppercase; font-size:0.75rem;">Loading your atelier orders...</p>
         </div>
       </div>
+    </section>
+
+    <!-- PANEL 1B: SAVED WISHLIST (SYNCED ACROSS DEVICES) -->
+    <section class="tab-panel" id="panelWishlist" role="tabpanel">
+      <div class="profile-wl-head">
+        <div>
+          <h2 class="profile-wl-title">Saved Ensembles</h2>
+          <p class="profile-wl-sync" id="profileWishlistSyncMeta">Synced to your Vastra account</p>
+        </div>
+        <a href="/clothing-catalog" class="profile-wl-browse">Explore Storefront →</a>
+      </div>
+      <div id="profileWishlistContainer"></div>
     </section>
 
     <!-- PANEL 2: PERSONAL INFORMATION & DELIVERY ADDRESS -->
@@ -207,6 +230,8 @@
   </main>
 
   <!-- Client-side Scripts -->
+  <script type="module" src="/vastra-firebase.js"></script>
+  <script src="/vastra-wishlist.js"></script>
   <script src="/auth.js"></script>
   <script src="/vastra-cart.js"></script>
 
@@ -226,19 +251,18 @@
       const tabs = document.querySelectorAll('.profile-tab');
       const panels = document.querySelectorAll('.tab-panel');
 
+      function activateTab(targetId) {
+        tabs.forEach(t => {
+          const isMatch = t.dataset.target === targetId;
+          t.classList.toggle('active', isMatch);
+          t.setAttribute('aria-selected', isMatch ? 'true' : 'false');
+        });
+        panels.forEach(p => p.classList.toggle('active', p.id === targetId));
+      }
+
       tabs.forEach(tab => {
         tab.addEventListener('click', () => {
-          tabs.forEach(t => {
-            t.classList.remove('active');
-            t.setAttribute('aria-selected', 'false');
-          });
-          panels.forEach(p => p.classList.remove('active'));
-
-          tab.classList.add('active');
-          tab.setAttribute('aria-selected', 'true');
-          const targetId = tab.dataset.target;
-          const targetPanel = document.getElementById(targetId);
-          if (targetPanel) targetPanel.classList.add('active');
+          activateTab(tab.dataset.target);
         });
       });
 
@@ -246,10 +270,135 @@
       if (navMyOrdersLink) {
         navMyOrdersLink.addEventListener('click', (e) => {
           e.preventDefault();
-          const ordersTab = document.querySelector('.profile-tab[data-target="panelOrders"]');
-          if (ordersTab) ordersTab.click();
+          activateTab('panelOrders');
           const ordersPanel = document.getElementById('panelOrders');
           if (ordersPanel) ordersPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+
+      const headerWishlistBtn = document.getElementById('openWishlistBtn');
+      if (headerWishlistBtn) {
+        headerWishlistBtn.addEventListener('click', () => {
+          activateTab('panelWishlist');
+          const wlPanel = document.getElementById('panelWishlist');
+          if (wlPanel) wlPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+
+      function escHtml(val) {
+        return String(val ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      const WISHLIST_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
+
+      function renderProfileWishlist() {
+        const container = document.getElementById('profileWishlistContainer');
+        const countEl = document.getElementById('profileWishlistCount');
+        const syncMetaEl = document.getElementById('profileWishlistSyncMeta');
+        if (!container || !window.VastraWishlist) return;
+
+        const items = window.VastraWishlist.get();
+        const sync = window.VastraWishlist.getSyncState();
+        if (countEl) countEl.textContent = String(items.length);
+
+        if (syncMetaEl) {
+          if (sync.mode === 'firestore') {
+            syncMetaEl.textContent = sync.syncing
+              ? 'Syncing via Firestore…'
+              : `Synced via Firestore · Live (${sync.email || currentPatron?.email || ''})`;
+          } else if (sync.mode === 'patron-api') {
+            syncMetaEl.textContent = sync.syncing
+              ? 'Syncing to Patron Account…'
+              : `Synced to Patron Account (${sync.email || currentPatron?.email || ''})`;
+          } else {
+            syncMetaEl.textContent = 'Saved on this device';
+          }
+        }
+
+        if (!items.length) {
+          container.innerHTML = `
+            <div class="empty-orders-view">
+              <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.2" style="color:var(--champagne); margin-bottom:12px;">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+              <h3 style="font-family:var(--display); font-size:1.4rem;">Your Saved Wishlist Is Empty</h3>
+              <p>Tap the heart icon on any Vastra ensemble to curate your personal wardrobe across devices.</p>
+              <a href="/clothing-catalog" class="btn-explore-collection">Explore Storefront</a>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="profile-wl-grid">
+            ${items.map(item => {
+              const size = item.selectedSize || 'M';
+              return `
+                <article class="profile-wl-card" data-pwl-id="${escHtml(item.id)}">
+                  <a href="/clothing-catalog?collection=wishlist" class="profile-wl-card__media">
+                    <img src="${escHtml(item.image)}" alt="${escHtml(item.name)}" loading="lazy" referrerpolicy="no-referrer">
+                  </a>
+                  <div class="profile-wl-card__body">
+                    <div class="profile-wl-card__meta">${escHtml(item.fabric)} · ${escHtml(item.craft)}</div>
+                    <h3 class="profile-wl-card__title">${escHtml(item.name)}</h3>
+                    <div class="profile-wl-card__pricing">
+                      <span class="profile-wl-card__sale">${formatINR(item.salePrice)}</span>
+                      ${item.regularPrice > item.salePrice ? `<span class="profile-wl-card__reg">${formatINR(item.regularPrice)}</span>` : ''}
+                      ${item.discountPercent > 0 ? `<span class="profile-wl-card__off">${escHtml(item.discountPercent)}% OFF</span>` : ''}
+                    </div>
+                    <div class="profile-wl-card__controls">
+                      <label for="pwlSize-${escHtml(item.id)}" class="sr-only">Size for ${escHtml(item.name)}</label>
+                      <select id="pwlSize-${escHtml(item.id)}" class="profile-wl-size" data-pwl-size="${escHtml(item.id)}">
+                        ${WISHLIST_SIZES.map(sz => `<option value="${sz}" ${size === sz ? 'selected' : ''}>${sz}</option>`).join('')}
+                      </select>
+                      <button type="button" class="profile-wl-bag-btn" data-pwl-bag="${escHtml(item.id)}">Move to Bag</button>
+                    </div>
+                    <button type="button" class="profile-wl-remove" data-pwl-remove="${escHtml(item.id)}">Remove from Wishlist</button>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      const wlContainer = document.getElementById('profileWishlistContainer');
+      if (wlContainer) {
+        wlContainer.addEventListener('change', (e) => {
+          const sel = e.target.closest('[data-pwl-size]');
+          if (sel && window.VastraWishlist) {
+            window.VastraWishlist.updateSize(sel.dataset.pwlSize, sel.value);
+          }
+        });
+        wlContainer.addEventListener('click', (e) => {
+          const removeBtn = e.target.closest('[data-pwl-remove]');
+          if (removeBtn && window.VastraWishlist) {
+            window.VastraWishlist.remove(removeBtn.dataset.pwlRemove);
+            renderProfileWishlist();
+            return;
+          }
+          const bagBtn = e.target.closest('[data-pwl-bag]');
+          if (bagBtn && window.VastraWishlist && window.VastraCart) {
+            const id = bagBtn.dataset.pwlBag;
+            const item = window.VastraWishlist.get().find(it => String(it.id) === String(id));
+            if (item) {
+              window.VastraCart.add({
+                id: item.id,
+                code: item.code,
+                name: item.name,
+                price: item.salePrice,
+                image: item.image,
+                category: item.silhouette
+              }, item.selectedSize || 'M', 1);
+              bagBtn.textContent = 'Added to Bag ✓';
+              setTimeout(() => { bagBtn.textContent = 'Move to Bag'; }, 1400);
+            }
+          }
         });
       }
 
@@ -311,8 +460,9 @@
           console.warn('Could not fetch server profile:', err);
         }
 
-        // Fetch Orders
+        // Fetch Orders & Render Synced Wishlist
         loadPatronOrders(user.email);
+        renderProfileWishlist();
       }
 
       async function loadPatronOrders(email) {
@@ -401,33 +551,62 @@
           const waMsg = encodeURIComponent(`Hello Vastra Atelier Concierge, I am inquiring about my Order ${order.orderId} (Current Stage: ${currentStage}). Kindly provide the dispatch update.`);
           const waUrl = `https://wa.me/919440209898?text=${waMsg}`;
 
+          const courierPartner = (order.courierPartner || '').trim();
+          const awbNumber = (order.awbNumber || '').trim();
+          const hasDispatchTracking = Boolean(courierPartner || awbNumber);
+          const hasScheduledFitting = order.fittingStatus === 'Scheduled' && Boolean(order.fittingDate);
+          const balanceDue = Math.max(0, Number(order.balanceDue) || 0);
+          const paymentStatus = order.paymentStatus || 'Paid in Full';
+
+          const dispatchHtml = hasDispatchTracking ? `
+                <div class="order-dispatch-strip">
+                  <div class="order-dispatch-item">
+                    <span class="order-dispatch-label">Courier Partner</span>
+                    <strong class="order-dispatch-val">${escHtml(courierPartner || 'White-Glove Courier')}</strong>
+                  </div>
+                  ${awbNumber ? `
+                    <div class="order-dispatch-item">
+                      <span class="order-dispatch-label">AWB Tracking Number</span>
+                      <strong class="order-dispatch-val order-dispatch-awb">${escHtml(awbNumber)}</strong>
+                    </div>
+                  ` : ''}
+                </div>
+          ` : '';
+
+          const fittingHtml = hasScheduledFitting ? `
+                <div class="order-fitting-note">
+                  <span>Fitting Appointment Scheduled:</span>
+                  <strong>${escHtml(order.fittingDate)}</strong>
+                </div>
+          ` : '';
+
           return `
-            <article class="order-card" id="card-${order.orderId}">
+            <article class="order-card" id="card-${escHtml(order.orderId)}">
               
               <!-- Order Header -->
               <div class="order-card__head">
                 <div class="order-meta-group">
                   <div class="order-meta-item">
                     <span>Order Reference</span>
-                    <strong>${order.orderId}</strong>
+                    <strong>${escHtml(order.orderId)}</strong>
                   </div>
                   <div class="order-meta-item">
                     <span>Order Date</span>
                     <strong>${new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</strong>
                   </div>
                   <div class="order-meta-item">
-                    <span>Total Paid</span>
+                    <span>${balanceDue > 0 ? 'Order Total' : 'Total Paid'}</span>
                     <strong style="color:var(--champagne)">${formatINR(order.amount)}</strong>
                   </div>
                   <div class="order-meta-item">
-                    <span>Payment Mode</span>
-                    <strong>${order.paymentMethod || 'Instant UPI'}</strong>
+                    <span>Payment</span>
+                    <strong>${escHtml(balanceDue > 0 ? `${paymentStatus} · Due ${formatINR(balanceDue)}` : (order.paymentMethod || 'Instant UPI'))}</strong>
                   </div>
                 </div>
 
                 <div class="order-status-badge">
                   <span>●</span>
-                  <span>${currentStage}</span>
+                  <span>${escHtml(currentStage)}</span>
                 </div>
               </div>
 
@@ -435,7 +614,7 @@
               <div class="tracking-stepper-box">
                 <div class="stepper-header-title">
                   <span>Atelier Production & Delivery Progress</span>
-                  <span style="color:var(--beige); font-size:0.68rem;">Est. Arrival: ${order.estimatedDelivery || '4-6 Business Days'}</span>
+                  <span style="color:var(--beige); font-size:0.68rem;">Est. Arrival: ${escHtml(order.estimatedDelivery || '4-6 Business Days')}</span>
                 </div>
 
                 <div class="stepper-track">
@@ -445,10 +624,12 @@
 
                 <div class="tracking-log-box">
                   <div>
-                    <strong>Latest Atelier Log:</strong> ${latestHistory.note || 'Order is being processed with master artisans.'}
+                    <strong>Latest Atelier Log:</strong> ${escHtml(latestHistory.note || 'Order is being processed with master artisans.')}
                   </div>
-                  ${latestHistory.timestamp ? `<small style="color:var(--beige); white-space:nowrap;">${latestHistory.timestamp}</small>` : ''}
+                  ${latestHistory.timestamp ? `<small style="color:var(--beige); white-space:nowrap;">${escHtml(latestHistory.timestamp)}</small>` : ''}
                 </div>
+                ${dispatchHtml}
+                ${fittingHtml}
               </div>
 
               <!-- Item Details -->
@@ -587,16 +768,27 @@
         }
       });
 
-      // Listen for auth change
+      // Listen for auth & wishlist updates
       window.addEventListener('vastra-auth-changed', (e) => {
         if (e.detail?.user) {
           initProfileView();
         }
       });
+      window.addEventListener('vastra-wishlist-updated', renderProfileWishlist);
+      window.addEventListener('vastra-wishlist-sync-changed', renderProfileWishlist);
+      window.addEventListener('hashchange', () => {
+        if (window.location.hash === '#wishlist') activateTab('panelWishlist');
+      });
 
       // Initialize
       document.addEventListener('DOMContentLoaded', () => {
-        setTimeout(initProfileView, 100);
+        if (window.location.hash === '#wishlist') {
+          activateTab('panelWishlist');
+        }
+        setTimeout(() => {
+          initProfileView();
+          renderProfileWishlist();
+        }, 100);
       });
     })();
   </script>

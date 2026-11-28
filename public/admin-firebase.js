@@ -39,17 +39,37 @@ const OperationType = Object.freeze({
   WRITE: 'write'
 });
 
+const ORDERS_COLLECTION = 'orders';
+const MATERIALS_COLLECTION = 'raw_materials';
+
 const VALID_ACTIONS = new Set([
   'LOGIN',
   'LOGOUT',
   'SESSION_TIMEOUT',
   'ORDER_STAGE_UPDATED',
+  'ORDER_ARTISAN_ASSIGNED',
+  'ORDER_DISPATCH_OVERRIDE',
+  'INVOICE_GENERATED',
   'INVENTORY_CREATED',
   'INVENTORY_UPDATED',
   'INVENTORY_TOGGLED',
+  'MATERIAL_CREATED',
+  'MATERIAL_UPDATED',
   'INQUIRY_UPDATED',
   'AUDIT_LOG_PRUNED'
 ]);
+
+const VALID_TAILORING_SUBSTAGES = new Set([
+  'Fabric Sourcing',
+  'Pattern Cutting',
+  'Hand Embroidery / Zardozi',
+  'First Fitting',
+  'Final Finishing & QC'
+]);
+const VALID_FITTING_STATUSES = new Set(['Not Required', 'Scheduled', 'Completed']);
+const VALID_PAYMENT_STATUSES = new Set(['Paid in Full', '50% Advance Paid', 'Balance Due']);
+const VALID_TRACKING_STAGES = new Set(['Placed', 'Atelier Tailoring', 'Dispatched', 'Delivered']);
+const VALID_MATERIAL_UNITS = new Set(['meters', 'spools', 'pieces', 'grams', 'rolls']);
 
 const VALID_CATEGORIES = new Set(['AUTH', 'ORDER', 'INVENTORY', 'INQUIRY', 'SYSTEM']);
 const VALID_OUTCOMES = new Set(['SUCCESS', 'GRANTED', 'DENIED', 'ERROR']);
@@ -387,13 +407,111 @@ async function signOutFirebase() {
   }
 }
 
+async function getVerifiedIdToken() {
+  await init();
+  if (!auth || !isChiefCuratorSignedIn()) return null;
+  const user = auth.currentUser || currentAuthUser;
+  if (!user || typeof user.getIdToken !== 'function') return null;
+  try {
+    return await user.getIdToken(true);
+  } catch {
+    return null;
+  }
+}
+
+async function syncOrderToFirestore(order) {
+  await init();
+  if (!db || !auth || !isChiefCuratorSignedIn() || !order?.orderId) {
+    return { persistedToFirestore: false, reason: 'FIREBASE_AUTH_NOT_ACTIVE' };
+  }
+
+  const user = auth.currentUser;
+  const cleanId = String(order.orderId).trim().replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 128);
+  if (!cleanId) return { persistedToFirestore: false, reason: 'INVALID_ID' };
+
+  const amount = Math.min(50000000, Math.max(0, Number(order.amount) || 0));
+  const advanceAmount = Math.min(amount, Math.max(0, Number(order.advanceAmount ?? amount) || 0));
+  const balanceDue = Math.min(amount, Math.max(0, Number(order.balanceDue ?? (amount - advanceAmount)) || 0));
+  const latestNote = Array.isArray(order.stageHistory) && order.stageHistory.length
+    ? order.stageHistory[order.stageHistory.length - 1]?.note || ''
+    : (order.latestNote || '');
+
+  const payload = {
+    id: cleanId,
+    orderId: cleanId.slice(0, 64),
+    patronEmail: clampString(order.patronEmail || order.customerDetails?.email || 'patron@myvastra.in', 254).toLowerCase(),
+    trackingStage: VALID_TRACKING_STAGES.has(order.trackingStage) ? order.trackingStage : 'Placed',
+    status: clampString(order.status || (order.trackingStage === 'Delivered' ? 'Completed' : 'In Progress'), 40) || 'In Progress',
+    assignedArtisan: clampString(order.assignedArtisan || 'Unassigned', 120) || 'Unassigned',
+    tailoringSubStage: VALID_TAILORING_SUBSTAGES.has(order.tailoringSubStage) ? order.tailoringSubStage : 'Fabric Sourcing',
+    fittingDate: clampString(order.fittingDate || '', 32),
+    fittingStatus: VALID_FITTING_STATUSES.has(order.fittingStatus) ? order.fittingStatus : 'Not Required',
+    estimatedDelivery: clampString(order.estimatedDelivery || '', 100),
+    paymentStatus: VALID_PAYMENT_STATUSES.has(order.paymentStatus) ? order.paymentStatus : 'Paid in Full',
+    amount,
+    advanceAmount,
+    balanceDue,
+    courierPartner: clampString(order.courierPartner || '', 64),
+    awbNumber: clampString(order.awbNumber || '', 100),
+    dispatchBalanceOverride: Boolean(order.dispatchBalanceOverride),
+    invoiceNumber: clampString(order.invoiceNumber || '', 64),
+    latestNote: clampString(latestNote, 600),
+    updatedBy: clampString(user.email, 254).toLowerCase(),
+    updatedAt: serverTimestamp()
+  };
+
+  const docPath = `${ORDERS_COLLECTION}/${cleanId}`;
+  try {
+    await setDoc(doc(db, ORDERS_COLLECTION, cleanId), payload);
+    return { persistedToFirestore: true, id: cleanId };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, docPath);
+  }
+}
+
+async function syncRawMaterialToFirestore(material) {
+  await init();
+  if (!db || !auth || !isChiefCuratorSignedIn() || !material?.id) {
+    return { persistedToFirestore: false, reason: 'FIREBASE_AUTH_NOT_ACTIVE' };
+  }
+
+  const user = auth.currentUser;
+  const cleanId = String(material.id).trim().replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 128);
+  const cleanSku = String(material.sku || 'MAT-001').trim().toUpperCase().replace(/[^A-Z0-9\-]/g, '').slice(0, 64) || 'MAT-001';
+  if (!cleanId) return { persistedToFirestore: false, reason: 'INVALID_ID' };
+
+  const payload = {
+    id: cleanId,
+    sku: cleanSku,
+    name: clampString(material.name || 'Atelier Textile', 160) || 'Atelier Textile',
+    category: clampString(material.category || 'Silk Fabrics', 80) || 'Silk Fabrics',
+    quantity: Math.min(1000000, Math.max(0, Number(material.quantity) || 0)),
+    unit: VALID_MATERIAL_UNITS.has(material.unit) ? material.unit : 'meters',
+    lowStockThreshold: Math.min(1000000, Math.max(0, Number(material.lowStockThreshold) || 0)),
+    supplier: clampString(material.supplier || '', 160),
+    updatedBy: clampString(user.email, 254).toLowerCase(),
+    updatedAt: serverTimestamp()
+  };
+
+  const docPath = `${MATERIALS_COLLECTION}/${cleanId}`;
+  try {
+    await setDoc(doc(db, MATERIALS_COLLECTION, cleanId), payload);
+    return { persistedToFirestore: true, id: cleanId };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, docPath);
+  }
+}
+
 window.VastraAdminFirebase = {
   init,
   signInWithGooglePopup,
+  getVerifiedIdToken,
   isChiefCuratorSignedIn,
   getCurrentUser: () => auth?.currentUser || currentAuthUser,
   getConnectionStatus: () => connectionStatus,
   recordAuditEvent,
+  syncOrderToFirestore,
+  syncRawMaterialToFirestore,
   subscribeAuditLogs,
   unsubscribeAuditLogs,
   deleteAuditLog,

@@ -118,5 +118,52 @@ export const DIRTY_DOZEN_CASES = [
     path: '/audit_logs/aud-100',
     payloadOverrides: { id: 'aud-999' },
     expected: 'PERMISSION_DENIED'
+  },
+  {
+    name: '13. Cross-patron wishlist read/create on another userId -> PERMISSION_DENIED',
+    auth: REGULAR_PATRON_AUTH,
+    operation: 'create',
+    path: '/users/other-patron-uid/wishlist/vas-cat-001',
+    expected: 'PERMISSION_DENIED'
+  },
+  {
+    name: '14. Unverified patron wishlist create -> PERMISSION_DENIED',
+    auth: UNVERIFIED_SPOOF_AUTH,
+    operation: 'create',
+    path: '/users/spoof-uid-002/wishlist/vas-cat-001',
+    expected: 'PERMISSION_DENIED'
+  },
+  {
+    name: '15. Wishlist shadow field injection (promoOverride: true) -> PERMISSION_DENIED',
+    auth: REGULAR_PATRON_AUTH,
+    operation: 'create',
+    path: '/users/patron-uid-003/wishlist/vas-cat-001',
+    payloadOverrides: { promoOverride: true },
+    expected: 'PERMISSION_DENIED'
+  },
+  {
+    name: '16. Wishlist forged client savedAt timestamp -> PERMISSION_DENIED',
+    auth: REGULAR_PATRON_AUTH,
+    operation: 'create',
+    path: '/users/patron-uid-003/wishlist/vas-cat-001',
+    payloadOverrides: { savedAt: '2020-01-01T00:00:00.000Z' },
+    expected: 'PERMISSION_DENIED'
+  },
+  {
+    name: '17. Wishlist invalid size enum & negative salePrice -> PERMISSION_DENIED',
+    auth: REGULAR_PATRON_AUTH,
+    operation: 'create',
+    path: '/users/patron-uid-003/wishlist/vas-cat-001',
+    payloadOverrides: { selectedSize: 'CUSTOM_HACK', salePrice: -10 },
+    expected: 'PERMISSION_DENIED'
+  },
+  {
+    name: '18. Wishlist immutable savedAt/userId update tampering -> PERMISSION_DENIED',
+    auth: REGULAR_PATRON_AUTH,
+    operation: 'update',
+    path: '/users/patron-uid-003/wishlist/vas-cat-001',
+    payloadOverrides: { userId: 'hijacked-uid', savedAt: '2020-01-01T00:00:00.000Z' },
+    expected: 'PERMISSION_DENIED'
   }
 ];
+

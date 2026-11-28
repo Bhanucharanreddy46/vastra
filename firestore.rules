@@ -27,6 +27,10 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
     // Chief Curator check (zero DB reads; safe for list rules & anti-spoofing with email_verified)
     function isChiefCurator() {
       return isVerifiedUser() && request.auth.token.email == "kmbhanucharanreddy@gmail.com";
@@ -165,9 +169,14 @@ service cloud.firestore {
           'LOGOUT',
           'SESSION_TIMEOUT',
           'ORDER_STAGE_UPDATED',
+          'ORDER_ARTISAN_ASSIGNED',
+          'ORDER_DISPATCH_OVERRIDE',
+          'INVOICE_GENERATED',
           'INVENTORY_CREATED',
           'INVENTORY_UPDATED',
           'INVENTORY_TOGGLED',
+          'MATERIAL_CREATED',
+          'MATERIAL_UPDATED',
           'INQUIRY_UPDATED',
           'AUDIT_LOG_PRUNED'
         ] &&
@@ -179,6 +188,106 @@ service cloud.firestore {
         data.detail is string && data.detail.size() <= 1000 &&
         data.source is string && data.source.size() <= 64 && data.source == 'admin-console' &&
         data.timestamp is timestamp && data.timestamp == request.time;
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll([
+          'id', 'orderId', 'patronEmail', 'trackingStage', 'status',
+          'assignedArtisan', 'tailoringSubStage', 'fittingDate', 'fittingStatus',
+          'estimatedDelivery', 'paymentStatus', 'amount', 'advanceAmount',
+          'balanceDue', 'courierPartner', 'awbNumber', 'dispatchBalanceOverride',
+          'invoiceNumber', 'latestNote', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'orderId', 'patronEmail', 'trackingStage', 'status',
+          'assignedArtisan', 'tailoringSubStage', 'fittingDate', 'fittingStatus',
+          'estimatedDelivery', 'paymentStatus', 'amount', 'advanceAmount',
+          'balanceDue', 'courierPartner', 'awbNumber', 'dispatchBalanceOverride',
+          'invoiceNumber', 'latestNote', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.id is string && isValidId(data.id) && data.id == orderId &&
+        data.orderId is string && isValidId(data.orderId) && data.orderId == orderId &&
+        data.patronEmail is string && data.patronEmail.size() >= 3 && data.patronEmail.size() <= 254 &&
+        data.trackingStage is string && data.trackingStage.size() <= 40 &&
+        data.trackingStage in ['Placed', 'Atelier Tailoring', 'Dispatched', 'Delivered'] &&
+        data.status is string && data.status.size() >= 1 && data.status.size() <= 40 &&
+        data.assignedArtisan is string && data.assignedArtisan.size() >= 1 && data.assignedArtisan.size() <= 120 &&
+        data.tailoringSubStage is string && data.tailoringSubStage.size() <= 64 &&
+        data.tailoringSubStage in [
+          'Fabric Sourcing',
+          'Pattern Cutting',
+          'Hand Embroidery / Zardozi',
+          'First Fitting',
+          'Final Finishing & QC'
+        ] &&
+        data.fittingDate is string && data.fittingDate.size() <= 32 &&
+        data.fittingStatus is string && data.fittingStatus.size() <= 32 &&
+        data.fittingStatus in ['Not Required', 'Scheduled', 'Completed'] &&
+        data.estimatedDelivery is string && data.estimatedDelivery.size() <= 100 &&
+        data.paymentStatus is string && data.paymentStatus.size() <= 40 &&
+        data.paymentStatus in ['Paid in Full', '50% Advance Paid', 'Balance Due'] &&
+        data.amount is number && data.amount >= 0 && data.amount <= 50000000 &&
+        data.advanceAmount is number && data.advanceAmount >= 0 && data.advanceAmount <= 50000000 &&
+        data.balanceDue is number && data.balanceDue >= 0 && data.balanceDue <= 50000000 &&
+        data.courierPartner is string && data.courierPartner.size() <= 64 &&
+        data.awbNumber is string && data.awbNumber.size() <= 100 &&
+        data.dispatchBalanceOverride is bool &&
+        data.invoiceNumber is string && data.invoiceNumber.size() <= 64 &&
+        data.latestNote is string && data.latestNote.size() <= 600 &&
+        data.updatedBy is string && data.updatedBy.size() >= 5 && data.updatedBy.size() <= 254 &&
+        data.updatedBy == request.auth.token.email &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidRawMaterial(data, materialId) {
+      return data.keys().hasAll([
+          'id', 'sku', 'name', 'category', 'quantity', 'unit',
+          'lowStockThreshold', 'supplier', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'sku', 'name', 'category', 'quantity', 'unit',
+          'lowStockThreshold', 'supplier', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.id is string && isValidId(data.id) && data.id == materialId &&
+        data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 64 && data.sku.matches('^[A-Z0-9\\-]+$') &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        data.quantity is number && data.quantity >= 0 && data.quantity <= 1000000 &&
+        data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 24 &&
+        data.unit in ['meters', 'spools', 'pieces', 'grams', 'rolls'] &&
+        data.lowStockThreshold is number && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 1000000 &&
+        data.supplier is string && data.supplier.size() <= 160 &&
+        data.updatedBy is string && data.updatedBy.size() >= 5 && data.updatedBy.size() <= 254 &&
+        data.updatedBy == request.auth.token.email &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidWishlistItem(data, userId, itemId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'code', 'name', 'salePrice', 'regularPrice',
+          'discountPercent', 'image', 'silhouette', 'fabric', 'craft',
+          'selectedSize', 'savedAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'code', 'name', 'salePrice', 'regularPrice',
+          'discountPercent', 'image', 'silhouette', 'fabric', 'craft',
+          'selectedSize', 'savedAt', 'updatedAt'
+        ]) &&
+        data.id is string && isValidId(data.id) && data.id == itemId &&
+        data.userId is string && isValidId(data.userId) && data.userId == userId && data.userId == request.auth.uid &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 64 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+        data.salePrice is number && data.salePrice >= 0 && data.salePrice <= 10000000 &&
+        data.regularPrice is number && data.regularPrice >= 0 && data.regularPrice <= 10000000 &&
+        data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 95 &&
+        data.image is string && data.image.size() >= 1 && data.image.size() <= 500 &&
+        data.silhouette is string && data.silhouette.size() >= 1 && data.silhouette.size() <= 100 &&
+        data.fabric is string && data.fabric.size() >= 1 && data.fabric.size() <= 120 &&
+        data.craft is string && data.craft.size() >= 1 && data.craft.size() <= 120 &&
+        data.selectedSize is string && data.selectedSize.size() >= 1 && data.selectedSize.size() <= 10 &&
+        data.selectedSize in ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'] &&
+        data.savedAt is timestamp &&
+        data.updatedAt is timestamp && data.updatedAt == request.time;
     }
 
     // ================= COLLECTION RULES =================
@@ -242,13 +351,66 @@ service cloud.firestore {
       allow delete: if isChiefCurator() && isValidId(inquiryId);
     }
 
-    // 6. Audit Logs: Chief Curator-only read/list/create/delete, strict server timestamp & zero in-place updates
+    // 6. Orders: Chief Curator full workflow management; verified patron can read only their own orders
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        isChiefCurator() ||
+        (isVerifiedUser() && resource.data.patronEmail == request.auth.token.email)
+      );
+      allow list: if (isChiefCurator() && resource.data.trackingStage in ['Placed', 'Atelier Tailoring', 'Dispatched', 'Delivered']) ||
+        (isVerifiedUser() && resource.data.patronEmail == request.auth.token.email);
+      allow create: if isChiefCurator() && isValidId(orderId) && isValidOrder(incoming(), orderId);
+      allow update: if isChiefCurator() && isValidId(orderId) && isValidOrder(incoming(), orderId) &&
+        incoming().id == existing().id &&
+        incoming().orderId == existing().orderId &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'patronEmail', 'trackingStage', 'status', 'assignedArtisan', 'tailoringSubStage',
+          'fittingDate', 'fittingStatus', 'estimatedDelivery', 'paymentStatus', 'amount',
+          'advanceAmount', 'balanceDue', 'courierPartner', 'awbNumber',
+          'dispatchBalanceOverride', 'invoiceNumber', 'latestNote', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isChiefCurator() && isValidId(orderId);
+    }
+
+    // 7. Raw Materials & Fabrics: Chief Curator-only textile stock management
+    match /raw_materials/{materialId} {
+      allow get: if isChiefCurator() && isValidId(materialId);
+      allow list: if isChiefCurator() && resource.data.unit in ['meters', 'spools', 'pieces', 'grams', 'rolls'];
+      allow create: if isChiefCurator() && isValidId(materialId) && isValidRawMaterial(incoming(), materialId);
+      allow update: if isChiefCurator() && isValidId(materialId) && isValidRawMaterial(incoming(), materialId) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'sku', 'name', 'category', 'quantity', 'unit',
+          'lowStockThreshold', 'supplier', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isChiefCurator() && isValidId(materialId);
+    }
+
+    // 8. Audit Logs: Chief Curator-only read/list/create/delete, strict server timestamp & zero in-place updates
     match /audit_logs/{logId} {
       allow get: if isChiefCurator() && isValidId(logId);
       allow list: if isChiefCurator() && resource.data.userEmail == request.auth.token.email;
       allow create: if isChiefCurator() && isValidId(logId) && isValidAuditLog(incoming(), logId);
       allow update: if false;
       allow delete: if isChiefCurator() && isValidId(logId);
+    }
+
+    // 9. Patron Wishlist: Owner-only cross-device private subcollection
+    match /users/{userId}/wishlist/{itemId} {
+      allow get: if isOwner(userId) && isValidId(userId) && isValidId(itemId);
+      allow list: if isOwner(userId) && isValidId(userId) && resource.data.userId == request.auth.uid;
+      allow create: if isOwner(userId) && isValidId(userId) && isValidId(itemId) &&
+        isValidWishlistItem(incoming(), userId, itemId) &&
+        incoming().savedAt == request.time;
+      allow update: if isOwner(userId) && isValidId(userId) && isValidId(itemId) &&
+        isValidWishlistItem(incoming(), userId, itemId) &&
+        incoming().id == existing().id &&
+        incoming().userId == existing().userId &&
+        incoming().savedAt == existing().savedAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'selectedSize', 'salePrice', 'regularPrice', 'discountPercent', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(userId) && isValidId(itemId);
     }
   }
 }

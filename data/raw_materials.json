@@ -1,0 +1,74 @@
+[
+  {
+    "id": "mat-mulberry-silk",
+    "sku": "MAT-SLK-001",
+    "name": "Raw Mulberry Silk (Ivory · 120 GSM)",
+    "category": "Silk Fabrics",
+    "quantity": 42,
+    "unit": "meters",
+    "lowStockThreshold": 15,
+    "supplier": "Dharmavaram Loom Collective, Andhra Pradesh",
+    "updatedBy": "kmbhanucharanreddy@gmail.com",
+    "updatedAt": "2026-10-28T10:00:00.000Z"
+  },
+  {
+    "id": "mat-midnight-velvet",
+    "sku": "MAT-VLV-002",
+    "name": "Midnight Velvet (9000 Micro-Pile)",
+    "category": "Velvet & Wool",
+    "quantity": 8.5,
+    "unit": "meters",
+    "lowStockThreshold": 12,
+    "supplier": "Surat Heritage Mills",
+    "updatedBy": "kmbhanucharanreddy@gmail.com",
+    "updatedAt": "2026-10-29T14:20:00.000Z"
+  },
+  {
+    "id": "mat-pure-zari-thread",
+    "sku": "MAT-ZRI-003",
+    "name": "Pure Zari Thread (Antique Champagne Gold)",
+    "category": "Zari & Trims",
+    "quantity": 6,
+    "unit": "spools",
+    "lowStockThreshold": 10,
+    "supplier": "Varanasi Zardozi Guild",
+    "updatedBy": "kmbhanucharanreddy@gmail.com",
+    "updatedAt": "2026-10-30T09:15:00.000Z"
+  },
+  {
+    "id": "mat-banarasi-brocade",
+    "sku": "MAT-BRC-004",
+    "name": "Handwoven Banarasi Katan Brocade",
+    "category": "Brocade & Jacquard",
+    "quantity": 18,
+    "unit": "meters",
+    "lowStockThreshold": 10,
+    "supplier": "Kashi Handloom House",
+    "updatedBy": "kmbhanucharanreddy@gmail.com",
+    "updatedAt": "2026-10-27T11:45:00.000Z"
+  },
+  {
+    "id": "mat-organza-lining",
+    "sku": "MAT-LNG-005",
+    "name": "Bemberg Silk Organza Lining (Charcoal & Ivory)",
+    "category": "Linings & Interfacing",
+    "quantity": 11,
+    "unit": "meters",
+    "lowStockThreshold": 15,
+    "supplier": "Kanchipuram Fine Weaves",
+    "updatedBy": "kmbhanucharanreddy@gmail.com",
+    "updatedAt": "2026-10-29T16:00:00.000Z"
+  },
+  {
+    "id": "mat-dabka-nakshi",
+    "sku": "MAT-ZRI-006",
+    "name": "French Bullion Dabka & Nakshi Coils",
+    "category": "Zari & Trims",
+    "quantity": 340,
+    "unit": "grams",
+    "lowStockThreshold": 200,
+    "supplier": "Lucknow Zardozi Atelier Supply",
+    "updatedBy": "kmbhanucharanreddy@gmail.com",
+    "updatedAt": "2026-10-28T12:10:00.000Z"
+  }
+]

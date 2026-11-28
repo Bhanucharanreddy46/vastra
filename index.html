@@ -97,19 +97,22 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 /* ---------- navigation ---------- */
 .nav{position:fixed;top:0;left:0;right:0;z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
-  padding:calc(env(safe-area-inset-top,0px) + 22px) var(--gutter) 22px;transition:background-color .6s var(--ease),padding .6s var(--ease)}
-.nav.is-solid{background:var(--ink);padding-block:calc(env(safe-area-inset-top,0px) + 14px) 14px;box-shadow:0 1px 0 var(--line)}
-.nav__brand{font-family:var(--display);font-size:1.05rem;letter-spacing:.3em;text-transform:uppercase;justify-self:start}
-.nav__links{display:flex;justify-content:center;align-items:center;gap:clamp(22px,3.4vw,46px);color:var(--beige);justify-self:center;text-align:center}
-.nav__links a{transition:color .4s var(--ease)}
-.nav__links a:hover,.nav__links a:focus-visible{color:var(--ivory)}
-.nav__actions{justify-self:end;display:flex;align-items:center;gap:10px}
+  padding:calc(env(safe-area-inset-top,0px) + 20px) var(--gutter) 20px;transition:background-color .5s var(--ease),padding .5s var(--ease)}
+.nav.is-solid{background:rgba(17,16,14,.96);backdrop-filter:blur(10px);padding-block:calc(env(safe-area-inset-top,0px) + 14px) 14px;box-shadow:0 1px 0 var(--line)}
+.nav__brand{font-family:var(--display);font-size:1.12rem;letter-spacing:.32em;text-indent:.32em;text-transform:uppercase;justify-self:start;white-space:nowrap}
+.nav__links{display:flex;justify-content:center;align-items:center;gap:clamp(22px,3.4vw,46px);color:var(--ivory);justify-self:center;text-align:center}
+.nav__links a{transition:color .25s var(--ease);white-space:nowrap}
+.nav__links a:hover,.nav__links a:focus-visible{color:var(--champagne)}
+.nav__actions{justify-self:end;display:flex;align-items:center;gap:6px}
+.nav-icon-btn{position:relative;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;color:var(--ivory);background:transparent;border:0;border-radius:50%;transition:color .18s var(--ease),transform .18s var(--ease)}
+.nav-icon-btn svg{width:20px;height:20px;display:block;transition:fill .18s var(--ease),stroke .18s var(--ease),transform .18s var(--ease)}
+.nav-icon-btn:hover,.nav-icon-btn:focus-visible{color:var(--champagne)}
+.nav-icon-btn:hover svg{transform:scale(1.06)}
 .wishlist-nav-btn.has-items svg{fill:var(--champagne);stroke:var(--champagne)}
-.wishlist-nav-btn.has-items:hover svg{fill:var(--ink);stroke:var(--ink)}
+.nav-icon-badge{position:absolute;top:4px;right:2px;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:var(--champagne);color:var(--ink);font-family:var(--sans);font-size:.6rem;font-weight:600;line-height:15px;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
 .burger{display:none;width:44px;height:44px;margin-right:-10px;place-items:center}
-.burger span{display:block;width:24px;height:1px;background:var(--ivory);box-shadow:0 7px 0 var(--ivory);transform:translateY(-3.5px)}
-@media (max-width:760px){.nav{display:flex;justify-content:space-between;align-items:center}.nav__links{display:none}.burger{display:grid}}
-@media (max-width:560px){.nav__actions .cart-nav-text{display:none}.nav__actions .cart-nav-btn{padding:8px 10px}}
+.burger span{display:block;width:22px;height:1px;background:var(--ivory);box-shadow:0 7px 0 var(--ivory);transform:translateY(-3.5px)}
+@media (max-width:760px){.nav{display:flex;justify-content:space-between;align-items:center}.nav__links{display:none}.burger{display:grid}.nav-icon-btn{width:42px;height:42px}}
 
 /* ---------- hero ---------- */
 .hero{position:relative;min-height:100svh;display:grid;grid-template-rows:1fr auto;isolation:isolate;overflow:hidden}
@@ -336,24 +339,28 @@ dialog[open]::backdrop{animation:fade .6s var(--ease)}
 <header class="nav" id="nav">
   <a class="nav__brand" href="#top" data-brand aria-label="Vastra, back to top">Vastra</a>
   <nav class="nav__links label" aria-label="Primary">
-    <a class="u" href="/clothing-catalog" data-magnetic>Collection</a>
-    <a class="u" href="#about" data-magnetic>About</a>
-    <a class="u" href="#contact" data-magnetic>Contact</a>
+    <a class="u" href="/clothing-catalog" data-magnetic>Collections</a>
   </nav>
   <div class="nav__actions">
-    <a class="cart-nav-btn wishlist-nav-btn" href="/clothing-catalog#wishlist" data-wishlist-trigger aria-label="Open Wishlist">
-      <span class="cart-nav-icon">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-      </span>
-      <span class="cart-nav-text">Wishlist</span>
-      <span class="cart-count-badge wishlist-count-badge" id="wishlistCountBadge">0</span>
+    <a class="nav-icon-btn wishlist-nav-btn" href="/clothing-catalog#wishlist" data-wishlist-trigger aria-label="Wishlist" title="Wishlist">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+      </svg>
+      <span class="nav-icon-badge wishlist-count-badge" id="wishlistCountBadge" data-hide-zero hidden>0</span>
     </a>
-    <button class="cart-nav-btn" id="openCartBtn" aria-label="Open Shopping Bag">
-      <span class="cart-nav-icon">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-      </span>
-      <span class="cart-nav-text">Bag</span>
-      <span class="cart-count-badge" id="cartCountBadge">0</span>
+    <a class="nav-icon-btn nav-profile-btn" id="navPatronProfileBtn" href="/profile" aria-label="My Profile" title="My Profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M4.5 20c1.7-3.6 4.6-5.2 7.5-5.2s5.8 1.6 7.5 5.2"/>
+      </svg>
+    </a>
+    <button type="button" class="nav-icon-btn" id="openCartBtn" aria-label="Shopping Bag" title="Shopping Bag">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+        <line x1="3" y1="6" x2="21" y2="6"/>
+        <path d="M16 10a4 4 0 0 1-8 0"/>
+      </svg>
+      <span class="nav-icon-badge cart-count-badge" id="cartCountBadge" data-hide-zero hidden>0</span>
     </button>
     <button class="burger" id="openMenu" aria-label="Open menu" aria-haspopup="dialog"><span></span></button>
   </div>
@@ -834,6 +841,9 @@ dialog[open]::backdrop{animation:fade .6s var(--ease)}
   }
 })();
 </script>
+
+<!-- Vastra Firebase Patron Adapter -->
+<script type="module" src="/vastra-firebase.js"></script>
 
 <!-- Vastra Patron Auth & Login Gate -->
 <script src="/auth.js"></script>

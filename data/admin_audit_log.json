@@ -1,5 +1,45 @@
 [
   {
+    "id": "AUD-MX0B9QKN-D06D",
+    "timestamp": "2026-11-28T11:12:37.319Z",
+    "eventType": "API_ACCESS_DENIED",
+    "outcome": "DENIED",
+    "actorEmail": "unauthenticated",
+    "target": "POST /api/admin/orders/VAS-ORD-2026-4892/invoice-audit",
+    "detail": "Blocked request (MISSING_OR_MALFORMED)",
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "AUD-MX0B9QKJ-84EE",
+    "timestamp": "2026-11-28T11:12:37.315Z",
+    "eventType": "API_ACCESS_DENIED",
+    "outcome": "DENIED",
+    "actorEmail": "unauthenticated",
+    "target": "PATCH /api/admin/orders/VAS-ORD-2026-4892",
+    "detail": "Blocked request (MISSING_OR_MALFORMED)",
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "AUD-MX0B9QKE-7FFE",
+    "timestamp": "2026-11-28T11:12:37.310Z",
+    "eventType": "API_ACCESS_DENIED",
+    "outcome": "DENIED",
+    "actorEmail": "unauthenticated",
+    "target": "POST /api/admin/materials",
+    "detail": "Blocked request (MISSING_OR_MALFORMED)",
+    "ip": "127.0.0.1"
+  },
+  {
+    "id": "AUD-MX0B9QJW-CBC2",
+    "timestamp": "2026-11-28T11:12:37.292Z",
+    "eventType": "API_ACCESS_DENIED",
+    "outcome": "DENIED",
+    "actorEmail": "unauthenticated",
+    "target": "GET /api/admin/materials",
+    "detail": "Blocked request (MISSING_OR_MALFORMED)",
+    "ip": "127.0.0.1"
+  },
+  {
     "id": "AUD-MWZBF4U9-FD67",
     "timestamp": "2026-11-27T18:29:02.913Z",
     "eventType": "API_ACCESS_DENIED",
