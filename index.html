@@ -103,10 +103,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .nav__links{display:flex;justify-content:center;align-items:center;gap:clamp(22px,3.4vw,46px);color:var(--beige);justify-self:center;text-align:center}
 .nav__links a{transition:color .4s var(--ease)}
 .nav__links a:hover,.nav__links a:focus-visible{color:var(--ivory)}
-.nav__actions{justify-self:end;display:flex;align-items:center;gap:12px}
+.nav__actions{justify-self:end;display:flex;align-items:center;gap:10px}
+.wishlist-nav-btn.has-items svg{fill:var(--champagne);stroke:var(--champagne)}
+.wishlist-nav-btn.has-items:hover svg{fill:var(--ink);stroke:var(--ink)}
 .burger{display:none;width:44px;height:44px;margin-right:-10px;place-items:center}
 .burger span{display:block;width:24px;height:1px;background:var(--ivory);box-shadow:0 7px 0 var(--ivory);transform:translateY(-3.5px)}
 @media (max-width:760px){.nav{display:flex;justify-content:space-between;align-items:center}.nav__links{display:none}.burger{display:grid}}
+@media (max-width:560px){.nav__actions .cart-nav-text{display:none}.nav__actions .cart-nav-btn{padding:8px 10px}}
 
 /* ---------- hero ---------- */
 .hero{position:relative;min-height:100svh;display:grid;grid-template-rows:1fr auto;isolation:isolate;overflow:hidden}
@@ -333,11 +336,18 @@ dialog[open]::backdrop{animation:fade .6s var(--ease)}
 <header class="nav" id="nav">
   <a class="nav__brand" href="#top" data-brand aria-label="Vastra, back to top">Vastra</a>
   <nav class="nav__links label" aria-label="Primary">
-    <a class="u" href="/clothing-catalog" data-magnetic>Catalog</a>
+    <a class="u" href="/clothing-catalog" data-magnetic>Collection</a>
     <a class="u" href="#about" data-magnetic>About</a>
     <a class="u" href="#contact" data-magnetic>Contact</a>
   </nav>
   <div class="nav__actions">
+    <a class="cart-nav-btn wishlist-nav-btn" href="/clothing-catalog#wishlist" data-wishlist-trigger aria-label="Open Wishlist">
+      <span class="cart-nav-icon">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+      </span>
+      <span class="cart-nav-text">Wishlist</span>
+      <span class="cart-count-badge wishlist-count-badge" id="wishlistCountBadge">0</span>
+    </a>
     <button class="cart-nav-btn" id="openCartBtn" aria-label="Open Shopping Bag">
       <span class="cart-nav-icon">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
@@ -828,7 +838,8 @@ dialog[open]::backdrop{animation:fade .6s var(--ease)}
 <!-- Vastra Patron Auth & Login Gate -->
 <script src="/auth.js"></script>
 
-<!-- Vastra Cart Engine -->
+<!-- Vastra Wishlist & Cart Engines -->
+<script src="/vastra-wishlist.js"></script>
 <script src="/vastra-cart.js"></script>
 
 </body></html>

@@ -25,12 +25,14 @@
         document.head.appendChild(link);
       }
 
-      // Check if current page is /profile.html and requires authentication
-      const isProfilePage = window.location.pathname.includes('profile');
+      // Allow public D2C storefront browsing without a blocking arrival popup
+      const isPublicStorefront = document.body?.dataset?.publicStorefront === 'true';
 
       if (!this.isAuthenticated()) {
-        this.renderGateDOM();
-        this.lockScroll();
+        if (!isPublicStorefront) {
+          this.renderGateDOM();
+          this.lockScroll();
+        }
       } else {
         this.updateNavUI();
       }

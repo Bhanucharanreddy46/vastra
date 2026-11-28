@@ -3,1345 +3,579 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Clothing Catalog & Collections | Vastra Luxury Fashion</title>
-  <meta name="description" content="Explore our bespoke clothing catalog across Wedding, Sangeeth, Haldi, Engagement, Baby Shower, and Celebratory Occasions. Download complete catalog PDFs.">
-  <meta name="theme-color" content="#11100E">
+  <title>VASTRA — Luxury Indian Ethnic &amp; Contemporary Fashion Storefront</title>
+  <meta name="description" content="Discover Vastra's luxury Indian ethnic and contemporary collections — handwoven Chanderi suit sets, gota patti sarees, festive menswear, footwear, and Jaipur heritage jewellery.">
+  <meta name="theme-color" content="#FAF8F5">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Vastra">
-  <meta property="og:title" content="Clothing Catalog & Collections | Vastra Luxury Fashion">
-  <meta property="og:description" content="Explore our bespoke clothing catalog across Wedding, Sangeeth, Haldi, Engagement, Baby Shower, and Celebratory Occasions.">
-  
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;0,6..96,600;1,6..96,400&family=Jost:wght@300;400;500;600&family=Tiro+Devanagari+Sanskrit&display=swap">
+  <meta property="og:title" content="VASTRA — Luxury Indian Ethnic &amp; Contemporary Fashion Storefront">
+  <meta property="og:description" content="Explore New Arrivals, Bestsellers, Ready to Ship edits, Festive Sale, and Men's Festive couture from Vastra.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/vastra-cart.css">
   <link rel="stylesheet" href="/auth.css">
-  
-  <style>
-    :root {
-      color-scheme: dark;
-      --ink: #11100E;          /* deep charcoal ground */
-      --ink-2: #181613;        /* raised surfaces */
-      --ink-3: #221F1B;        /* elevated cards */
-      --ivory: #F1EADB;        /* primary text */
-      --champagne: #D9C7A3;    /* brand accent */
-      --gold: #B39A6B;         /* muted gold, hairlines and details */
-      --beige: #A69B86;        /* secondary text */
-      --umber: #6A5F50;        /* muted tertiary */
-      --line: rgba(241, 234, 219, 0.14);
-      --line-subtle: rgba(241, 234, 219, 0.08);
-      --wash: rgba(217, 199, 163, 0.08);
-      --error: #E0A48E;
-      --success: #A3D9A5;
-      --display: "Bodoni Moda", "Didot", Georgia, serif;
-      --sans: "Jost", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      --deva: "Tiro Devanagari Sanskrit", serif;
-      --gutter: clamp(20px, 4.5vw, 64px);
-      --ease: cubic-bezier(0.22, 0.7, 0.2, 1);
-    }
-
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; background: var(--ink); color: var(--ivory); }
-    body {
-      background: var(--ink);
-      color: var(--ivory);
-      font-family: var(--sans);
-      font-weight: 300;
-      font-size: 15px;
-      line-height: 1.6;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
-    
-    a { color: inherit; text-decoration: none; }
-    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-    input, select, textarea { font: inherit; color: inherit; background: transparent; }
-    img { max-width: 100%; height: auto; display: block; }
-    [hidden] { display: none !important; }
-
-    :focus-visible { outline: 1px solid var(--champagne); outline-offset: 4px; }
-    ::selection { background: var(--champagne); color: var(--ink); }
-
-    /* Film grain / textile texture */
-    .grain {
-      position: fixed; inset: 0; z-index: 99; pointer-events: none; opacity: 0.07; mix-blend-mode: overlay;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    }
-
-    /* Custom Cursor */
-    .cur, .cur-dot { display: none; }
-    @media (hover: hover) and (pointer: fine) {
-      .has-cur body, .has-cur a, .has-cur button { cursor: none; }
-      .has-cur dialog, .has-cur dialog * { cursor: auto; }
-      .has-cur .cur, .has-cur .cur-dot {
-        display: grid; position: fixed; left: 0; top: 0; z-index: 100; pointer-events: none; border-radius: 50%; opacity: 0; transition: opacity 0.4s;
-      }
-      .has-cur .cur.on, .has-cur .cur-dot.on { opacity: 1; }
-      .cur-dot { width: 5px; height: 5px; margin: -2.5px; background: var(--champagne); }
-      .cur { width: 34px; height: 34px; margin: -17px; place-items: center; }
-      .cur i {
-        position: absolute; inset: 0; border: 1px solid rgba(217,199,163,0.55); border-radius: 50%;
-        transition: transform 0.4s var(--ease), border-color 0.4s var(--ease);
-      }
-      .cur.is-link i { transform: scale(1.4); border-color: var(--champagne); }
-    }
-
-    /* Top Bar */
-    .header {
-      position: sticky; top: 0; z-index: 50;
-      display: flex; align-items: center; justify-content: space-between; gap: 32px;
-      padding: 18px var(--gutter);
-      background: rgba(17, 16, 14, 0.95);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--line);
-    }
-    .header__brand {
-      font-family: var(--display);
-      font-size: 1.25rem;
-      letter-spacing: 0.28em;
-      text-transform: uppercase;
-      white-space: nowrap;
-      flex-shrink: 0;
-      color: var(--ivory);
-    }
-    .header__nav {
-      display: flex; align-items: center; gap: 28px;
-    }
-    .header__nav a {
-      font-size: 0.72rem;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--beige);
-      white-space: nowrap;
-      position: relative;
-      padding-block: 4px;
-      transition: color 0.3s var(--ease);
-    }
-    .header__nav a:hover, .header__nav a.active { color: var(--ivory); }
-    .header__nav a.active::after {
-      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--champagne);
-    }
-    .header__actions { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
-    
-    .btn-outline {
-      display: inline-flex; align-items: center; justify-content: center;
-      padding: 8px 18px;
-      border: 1px solid rgba(241, 234, 219, 0.35);
-      font-size: 0.7rem;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--ivory);
-      transition: all 0.3s var(--ease);
-      white-space: nowrap;
-    }
-    .btn-outline:hover {
-      border-color: var(--champagne);
-      background: var(--wash);
-      color: var(--champagne);
-    }
-    .btn-primary {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-      padding: 10px 22px;
-      background: var(--champagne);
-      color: var(--ink);
-      font-size: 0.72rem;
-      font-weight: 500;
-      letter-spacing: 0.24em;
-      text-transform: uppercase;
-      transition: all 0.3s var(--ease);
-      white-space: nowrap;
-    }
-    .btn-primary:hover {
-      background: #E8D9BD;
-      transform: translateY(-1px);
-    }
-
-    /* Hero Banner */
-    .hero {
-      padding: 64px var(--gutter) 36px;
-      border-bottom: 1px solid var(--line-subtle);
-      background: linear-gradient(180deg, rgba(24, 22, 19, 0.8) 0%, rgba(17, 16, 14, 0.98) 100%);
-    }
-    .hero__inner { max-width: 1440px; margin-inline: auto; }
-    .hero__meta {
-      display: flex; align-items: center; gap: 10px;
-      font-size: 0.6875rem; letter-spacing: 0.32em; text-transform: uppercase;
-      color: var(--champagne); margin-bottom: 12px;
-    }
-    .hero__title {
-      font-family: var(--display);
-      font-size: clamp(2.4rem, 5.5vw, 4.4rem);
-      font-weight: 400;
-      line-height: 1.1;
-      letter-spacing: -0.01em;
-      margin-bottom: 12px;
-      text-wrap: balance;
-    }
-    .hero__sub {
-      font-size: 1.1rem;
-      color: var(--beige);
-      max-width: 65ch;
-      margin-bottom: 32px;
-      font-style: italic;
-    }
-
-    /* Category Filter Section & Placeholders */
-    .category-bar-section {
-      padding-top: 18px; border-top: 1px solid var(--line-subtle);
-      display: flex; flex-direction: column; gap: 14px;
-    }
-    .filter-row {
-      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-    }
-    .filter-label {
-      font-size: 0.68rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold); min-width: 90px;
-    }
-    .filter-pill {
-      font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase;
-      color: var(--beige); padding: 6px 14px; border: 1px solid var(--line);
-      border-radius: 2px; transition: all 0.3s var(--ease);
-      background: rgba(24, 22, 19, 0.5);
-    }
-    .filter-pill:hover, .filter-pill.active {
-      color: var(--ink); background: var(--champagne); border-color: var(--champagne);
-    }
-    .filter-pill .count {
-      opacity: 0.7; font-size: 0.65rem; margin-left: 4px;
-    }
-
-    /* Filter & Search Toolbar */
-    .filter-toolbar {
-      position: sticky; top: 65px; z-index: 40;
-      background: rgba(17, 16, 14, 0.96);
-      backdrop-filter: blur(10px);
-      padding: 14px var(--gutter);
-      border-bottom: 1px solid var(--line);
-    }
-    .filter-toolbar__inner {
-      max-width: 1440px; margin-inline: auto;
-      display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
-    }
-    .search-wrap {
-      position: relative; flex: 1; min-width: 260px; max-width: 440px;
-    }
-    .search-wrap input {
-      width: 100%; padding: 10px 14px 10px 38px;
-      background: var(--ink-2);
-      border: 1px solid var(--line);
-      color: var(--ivory);
-      font-size: 0.85rem;
-      border-radius: 2px;
-      transition: border-color 0.3s;
-    }
-    .search-wrap input:focus { border-color: var(--champagne); outline: none; }
-    .search-wrap svg {
-      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
-      width: 15px; height: 15px; stroke: var(--beige); pointer-events: none;
-    }
-    .search-clear {
-      position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
-      color: var(--beige); padding: 4px; display: none;
-    }
-    .search-clear.show { display: block; }
-    
-    .filter-dropdowns {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
-    }
-    .select-wrap select {
-      padding: 9px 28px 9px 12px;
-      background: var(--ink-2);
-      border: 1px solid var(--line);
-      color: var(--ivory);
-      font-size: 0.75rem;
-      letter-spacing: 0.12em;
-      border-radius: 2px;
-      cursor: pointer;
-      appearance: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='none' stroke='%23D9C7A3' stroke-width='1.2' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 10px center;
-    }
-    .select-wrap select:focus { border-color: var(--champagne); outline: none; }
-    .results-count {
-      font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--beige);
-    }
-
-    /* Shimmer Skeleton Loading Placeholders */
-    @keyframes shimmer {
-      0% { background-position: -200% 0; }
-      100% { background-position: 200% 0; }
-    }
-    .skeleton {
-      background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(217,199,163,0.09) 50%, rgba(255,255,255,0.03) 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.8s infinite linear;
-      border-radius: 2px;
-    }
-    .skeleton-card {
-      background: var(--ink-2);
-      border: 1px solid var(--line-subtle);
-      display: flex; flex-direction: column;
-    }
-    .skeleton-card__media {
-      width: 100%; aspect-ratio: 3/4;
-    }
-    .skeleton-card__body {
-      padding: 18px 16px; display: flex; flex-direction: column; gap: 12px;
-    }
-    .skeleton-line {
-      height: 12px; width: 100%;
-    }
-    .skeleton-line--short { width: 45%; }
-    .skeleton-line--med { width: 75%; height: 16px; }
-
-    /* Responsive Product Grid Component */
-    .catalog-main {
-      padding: 40px var(--gutter) 80px;
-      max-width: 1440px; margin-inline: auto;
-    }
-    .product-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 32px 24px;
-    }
-    @media (max-width: 1200px) { .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (max-width: 860px) { .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; } }
-    @media (max-width: 540px) { .product-grid { grid-template-columns: 1fr; } }
-
-    /* Product Card */
-    .card {
-      display: flex; flex-direction: column;
-      background: var(--ink-2);
-      border: 1px solid var(--line-subtle);
-      transition: all 0.4s var(--ease);
-      position: relative;
-    }
-    .card:hover {
-      border-color: rgba(217, 199, 163, 0.45);
-      transform: translateY(-3px);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
-    }
-    .card__media {
-      position: relative; width: 100%; aspect-ratio: 3/4; overflow: hidden; background: #0c0b0a;
-    }
-    .card__img {
-      width: 100%; height: 100%; object-fit: cover; object-position: top center;
-      transition: transform 0.6s var(--ease);
-    }
-    .card:hover .card__img { transform: scale(1.045); }
-    .card__code-badge {
-      position: absolute; top: 12px; left: 12px;
-      background: rgba(17, 16, 14, 0.88); backdrop-filter: blur(4px);
-      padding: 4px 10px;
-      font-size: 0.65rem; letter-spacing: 0.24em; text-transform: uppercase;
-      color: var(--champagne); border: 1px solid var(--line);
-    }
-    .card__body {
-      padding: 18px 16px;
-      display: flex; flex-direction: column; flex-grow: 1; justify-content: space-between; gap: 12px;
-    }
-    .card__meta {
-      display: flex; align-items: center; gap: 8px;
-      font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--beige);
-    }
-    .card__title {
-      font-family: var(--display);
-      font-size: 1.15rem;
-      font-weight: 400;
-      line-height: 1.25;
-      color: var(--ivory);
-    }
-    .card__fabric {
-      font-size: 0.8rem; color: var(--beige); line-height: 1.4;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-    }
-    .card__price-row {
-      display: flex; align-items: baseline; justify-content: space-between;
-      padding-top: 10px; border-top: 1px solid var(--line-subtle);
-    }
-    .card__price {
-      font-size: 0.78rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--champagne);
-    }
-    .card__actions {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-    }
-    .card__actions button {
-      padding: 8px 6px;
-      font-size: 0.68rem; letter-spacing: 0.16em; text-transform: uppercase;
-      text-align: center; border: 1px solid var(--line);
-      transition: all 0.3s;
-    }
-    .card__actions button:hover {
-      background: var(--wash); border-color: var(--champagne); color: var(--champagne);
-    }
-    .card__actions .action-inquire {
-      background: rgba(217, 199, 163, 0.12);
-      border-color: rgba(217, 199, 163, 0.3);
-      color: var(--champagne);
-    }
-    .card__actions .action-inquire:hover {
-      background: var(--champagne); color: var(--ink);
-    }
-
-    /* Catalogs Section */
-    .catalogs-section {
-      padding: 80px var(--gutter);
-      background: var(--ink-2);
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-    }
-    .section-header {
-      max-width: 1440px; margin-inline: auto; margin-bottom: 40px;
-    }
-    .section-header__tag {
-      font-size: 0.72rem; letter-spacing: 0.28em; text-transform: uppercase; color: var(--champagne); margin-bottom: 8px;
-    }
-    .section-header__title {
-      font-family: var(--display); font-size: clamp(2rem, 3.8vw, 3rem); font-weight: 400; line-height: 1.2;
-    }
-    .section-header__desc {
-      font-size: 1.05rem; color: var(--beige); max-width: 65ch; margin-top: 10px;
-    }
-    .pdf-grid {
-      max-width: 1440px; margin-inline: auto;
-      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px;
-    }
-    @media (max-width: 1100px) { .pdf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 600px) { .pdf-grid { grid-template-columns: 1fr; } }
-
-    .pdf-card {
-      background: var(--ink);
-      border: 1px solid var(--line);
-      display: flex; flex-direction: column;
-      overflow: hidden;
-      transition: all 0.35s var(--ease);
-    }
-    .pdf-card:hover {
-      border-color: var(--champagne);
-      transform: translateY(-2px);
-    }
-    .pdf-card__thumb {
-      width: 100%; aspect-ratio: 16/9; background: #0c0b0a; position: relative; overflow: hidden;
-    }
-    .pdf-card__thumb img {
-      width: 100%; height: 100%; object-fit: cover;
-    }
-    .pdf-card__pages {
-      position: absolute; bottom: 8px; right: 8px;
-      padding: 2px 8px; background: rgba(0,0,0,0.8);
-      font-size: 0.65rem; letter-spacing: 0.15em; color: var(--ivory);
-    }
-    .pdf-card__content {
-      padding: 20px; display: flex; flex-direction: column; flex-grow: 1; justify-content: space-between; gap: 14px;
-    }
-    .pdf-card__occasion {
-      font-size: 0.65rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--champagne);
-    }
-    .pdf-card__title {
-      font-family: var(--display); font-size: 1.2rem; font-weight: 400; line-height: 1.25; color: var(--ivory);
-    }
-    .pdf-card__desc {
-      font-size: 0.82rem; color: var(--beige); line-height: 1.5;
-    }
-    .pdf-card__actions {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto;
-    }
-    .pdf-card__actions a {
-      padding: 8px; font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase;
-      text-align: center; border: 1px solid var(--line); color: var(--ivory); transition: all 0.25s;
-    }
-    .pdf-card__actions a:hover {
-      border-color: var(--champagne); background: var(--wash); color: var(--champagne);
-    }
-    .pdf-card__actions .btn-download {
-      background: rgba(217, 199, 163, 0.15); border-color: rgba(217, 199, 163, 0.3); color: var(--champagne);
-    }
-    .pdf-card__actions .btn-download:hover {
-      background: var(--champagne); color: var(--ink);
-    }
-
-    /* Modal Dialogs */
-    dialog {
-      border: 0; padding: 0; background: transparent; color: var(--ivory); max-width: none; max-height: none;
-    }
-    dialog::backdrop {
-      background: rgba(10, 9, 8, 0.88); backdrop-filter: blur(6px);
-    }
-    .modal-box {
-      width: min(94vw, 1020px); max-height: 90vh; overflow-y: auto;
-      background: var(--ink-2);
-      border: 1px solid var(--line);
-      position: relative;
-      margin: auto;
-      display: grid; grid-template-columns: 1fr 1fr;
-    }
-    @media (max-width: 820px) { .modal-box { grid-template-columns: 1fr; } }
-
-    .modal-close {
-      position: absolute; top: 12px; right: 12px; z-index: 20;
-      width: 40px; height: 40px; display: grid; place-items: center;
-      background: rgba(17, 16, 14, 0.85); border: 1px solid var(--line);
-      color: var(--ivory); transition: all 0.3s;
-    }
-    .modal-close:hover { color: var(--champagne); border-color: var(--champagne); transform: rotate(90deg); }
-    .modal-gallery {
-      position: relative; background: #0c0b0a; display: flex; flex-direction: column;
-    }
-    .modal-gallery__main {
-      width: 100%; height: 100%; min-height: 400px; max-height: 600px;
-      object-fit: contain; background: #0c0b0a;
-    }
-    .modal-info {
-      padding: 36px 32px; display: flex; flex-direction: column; gap: 20px; justify-content: flex-start;
-    }
-    .modal-code {
-      font-size: 0.72rem; letter-spacing: 0.28em; text-transform: uppercase; color: var(--champagne);
-    }
-    .modal-title {
-      font-family: var(--display); font-size: clamp(1.5rem, 3vw, 2.2rem); font-weight: 400; line-height: 1.2;
-    }
-    .modal-provenance {
-      font-size: 0.72rem; color: var(--beige); padding: 8px 12px; background: rgba(255,255,255,0.03); border-left: 2px solid var(--champagne);
-    }
-    .spec-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; font-size: 0.85rem;
-      padding-block: 16px; border-top: 1px solid var(--line-subtle); border-bottom: 1px solid var(--line-subtle);
-    }
-    .spec-item span { display: block; font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--beige); margin-bottom: 2px; }
-    .spec-item b { font-weight: 400; color: var(--ivory); }
-
-    .modal-actions {
-      display: flex; flex-direction: column; gap: 10px; margin-top: 8px;
-    }
-    .btn-wa {
-      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-      padding: 12px 20px; background: #25D366; color: #000;
-      font-size: 0.75rem; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase;
-      transition: all 0.3s;
-    }
-    .btn-wa:hover { background: #20BA5A; transform: translateY(-1px); }
-    .btn-wa svg { width: 18px; height: 18px; fill: currentColor; }
-
-    /* Inquiry Form Modal */
-    .inquiry-modal {
-      width: min(92vw, 560px);
-      background: var(--ink-2);
-      border: 1px solid var(--line);
-      padding: clamp(32px, 5vw, 48px);
-      position: relative;
-    }
-    .inquiry-form { display: grid; gap: 18px; margin-top: 20px; }
-    .form-group label {
-      display: block; font-size: 0.68rem; letter-spacing: 0.24em; text-transform: uppercase; color: var(--beige); margin-bottom: 6px;
-    }
-    .form-group input, .form-group textarea, .form-group select {
-      width: 100%; padding: 10px 12px; background: var(--ink); border: 1px solid var(--line); color: var(--ivory); border-radius: 2px;
-    }
-    .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
-      outline: none; border-color: var(--champagne);
-    }
-
-    /* Admin Panel Modal */
-    .admin-modal {
-      width: min(96vw, 1100px); max-height: 90vh; overflow-y: auto;
-      background: var(--ink-2); border: 1px solid var(--line); padding: 32px;
-      position: relative;
-    }
-    .admin-tabs {
-      display: flex; gap: 16px; border-bottom: 1px solid var(--line); margin-bottom: 24px; padding-bottom: 12px;
-    }
-    .admin-tab {
-      font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--beige);
-      padding: 6px 14px; border: 1px solid transparent; transition: all 0.3s;
-    }
-    .admin-tab.active {
-      color: var(--ink); background: var(--champagne); border-color: var(--champagne);
-    }
-    .admin-table {
-      width: 100%; border-collapse: collapse; font-size: 0.82rem; text-align: left;
-    }
-    .admin-table th {
-      padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--beige);
-    }
-    .admin-table td {
-      padding: 12px; border-bottom: 1px solid var(--line-subtle); vertical-align: middle;
-    }
-
-    /* Footer */
-    .footer {
-      border-top: 1px solid var(--line);
-      padding: 48px var(--gutter) 32px;
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 24px;
-      font-size: 0.75rem; color: var(--beige);
-    }
-    .footer a { color: var(--beige); transition: color 0.3s; }
-    .footer a:hover { color: var(--champagne); }
-  </style>
+  <link rel="stylesheet" href="/storefront.css">
 </head>
-<body>
-  <div class="grain" aria-hidden="true"></div>
-  <div class="cur-dot" aria-hidden="true"></div>
-  <div class="cur" aria-hidden="true"><i></i></div>
+<body data-public-storefront="true">
 
-  <!-- Header matching Vastra's 3-zone contract -->
-  <header class="header">
-    <a href="/" class="header__brand">Vastra</a>
-    
-    <nav class="header__nav" aria-label="Main Navigation">
-      <a href="/">Home</a>
-      <a href="#showcase" class="active">Collection</a>
-      <a href="/#about">About Atelier</a>
-      <a href="#contact-inquiry" onclick="openDirectInquiry()">Contact</a>
-    </nav>
+  <!-- ================= 1. HEADER & STICKY MERCHANDISING NAV BAR ================= -->
+  <header class="sf-header" id="sfHeader">
+    <div class="sf-container">
+      <div class="sf-topbar">
+        <!-- Left-aligned minimalist search bar -->
+        <div class="sf-search" role="search">
+          <svg class="sf-search__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            type="search"
+            id="sfSearchInput"
+            class="sf-search__input"
+            placeholder="Search Chanderi, Sarees, Gota Patti..."
+            aria-label="Search Vastra collections"
+          >
+          <button type="button" id="sfSearchClear" class="sf-search__clear" aria-label="Clear search" hidden>×</button>
+        </div>
 
-    <div class="header__actions">
-      <button class="cart-nav-btn" id="openCartBtn" aria-label="Open Shopping Bag">
-        <span class="cart-nav-icon">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
-        </span>
-        <span class="cart-nav-text">Bag</span>
-        <span class="cart-count-badge" id="cartCountBadge">0</span>
-      </button>
-      <button class="btn-primary" onclick="openDirectInquiry()">Bespoke Inquiry</button>
+        <!-- Centered VASTRA Brand Logo -->
+        <a href="/" class="sf-brand" aria-label="Vastra Home">VASTRA</a>
+
+        <!-- Right-aligned Account, Wishlist & Cart icons with count badges -->
+        <div class="sf-actions">
+          <a href="/profile" class="sf-icon-btn" id="sfAccountBtn" aria-label="Patron Account &amp; Orders">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+              <circle cx="12" cy="8" r="4"/>
+              <path d="M4 20c1.8-3.8 5-5.5 8-5.5s6.2 1.7 8 5.5"/>
+            </svg>
+            <span class="sf-icon-btn__label">Account</span>
+          </a>
+
+          <a href="#wishlist" class="sf-icon-btn sf-wishlist-link" id="openWishlistBtn" data-wishlist-trigger aria-label="Open Wishlist">
+            <span class="sf-cart-wrap">
+              <svg class="sf-wishlist-link__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+              <span class="sf-icon-btn__label" style="margin-left:6px;">Wishlist</span>
+              <span class="sf-cart-badge sf-wishlist-badge wishlist-count-badge" id="wishlistCountBadge">0</span>
+            </span>
+          </a>
+
+          <button type="button" class="sf-icon-btn" id="openCartBtn" aria-label="Open Shopping Bag">
+            <span class="sf-cart-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+                <line x1="3" y1="6" x2="21" y2="6"/>
+                <path d="M16 10a4 4 0 0 1-8 0"/>
+              </svg>
+              <span class="sf-icon-btn__label" style="margin-left:6px;">Bag</span>
+              <span class="sf-cart-badge" id="cartCountBadge">0</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sticky Merchandising Menu + Hover Mega-Menus -->
+    <div class="sf-nav-wrap" id="sfNavWrap">
+      <div class="sf-container">
+        <nav class="sf-nav" aria-label="Merchandising Categories">
+          <!-- Discovery & Urgency -->
+          <div class="sf-nav__item">
+            <button type="button" class="sf-nav__link" data-filter-type="collection" data-filter-value="new" data-filter-label="New Arrivals">NEW</button>
+          </div>
+          <div class="sf-nav__item">
+            <button type="button" class="sf-nav__link sf-nav__link--sale" data-filter-type="collection" data-filter-value="festive-sale" data-filter-label="Festive / Tyohar Sale">FESTIVE SALE</button>
+          </div>
+          <div class="sf-nav__item">
+            <button type="button" class="sf-nav__link" data-filter-type="collection" data-filter-value="bestseller" data-filter-label="Bestsellers (Top 100)">BESTSELLERS</button>
+          </div>
+          <div class="sf-nav__item">
+            <button type="button" class="sf-nav__link" data-filter-type="collection" data-filter-value="ready-to-ship" data-filter-label="Ready to Ship">READY TO SHIP</button>
+          </div>
+
+          <span class="sf-nav__sep" aria-hidden="true"></span>
+
+          <!-- Categories with Hover Mega-Menus -->
+          <div class="sf-nav__item">
+            <button type="button" class="sf-nav__link" data-mega="WOMENSWEAR" aria-expanded="false" data-filter-type="department" data-filter-value="Womenswear" data-filter-label="Womenswear">WOMENSWEAR</button>
+          </div>
+          <div class="sf-nav__item">
+            <button type="button" class="sf-nav__link" data-mega="MENSWEAR" aria-expanded="false" data-filter-type="department" data-filter-value="Menswear" data-filter-label="Menswear">MENSWEAR</button>
+          </div>
+          <div class="sf-nav__item">
+            <button type="button" class="sf-nav__link" data-mega="KIDSWEAR" aria-expanded="false" data-filter-type="department" data-filter-value="Kidswear" data-filter-label="Kidswear">KIDSWEAR</button>
+          </div>
+          <div class="sf-nav__item">
+            <button type="button" class="sf-nav__link" data-mega="FOOTWEAR" aria-expanded="false" data-filter-type="department" data-filter-value="Footwear" data-filter-label="Footwear">FOOTWEAR</button>
+          </div>
+          <div class="sf-nav__item">
+            <button type="button" class="sf-nav__link" data-mega="JEWELLERY" aria-expanded="false" data-filter-type="department" data-filter-value="Jewellery" data-filter-label="Jewellery">JEWELLERY</button>
+          </div>
+          <div class="sf-nav__item">
+            <button type="button" class="sf-nav__link" data-mega="LUXE" aria-expanded="false" data-filter-type="department" data-filter-value="Luxe" data-filter-label="Vastra Luxe">LUXE</button>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Hover Mega-Menu Dropdown -->
+      <div class="sf-megamenu" id="sfMegaMenu" aria-hidden="true">
+        <div class="sf-container">
+          <div class="sf-megamenu__inner" id="sfMegaMenuContent"></div>
+        </div>
+      </div>
     </div>
   </header>
 
-  <!-- Hero Section & Category Filtering Header -->
-  <section class="hero" id="showcase">
-    <div class="hero__inner">
-      <div class="hero__meta">
-        <span>Bespoke Indian Luxury</span>
-        <span aria-hidden="true">·</span>
-        <span>Curated Atelier Editions</span>
-        <span aria-hidden="true">·</span>
-        <span>Made-To-Measure</span>
-      </div>
-      <h1 class="hero__title" style="text-wrap:balance;">Clothing Catalog</h1>
-      <p class="hero__sub">Explore our curated made-to-measure garments, bespoke silhouettes, and seasonal releases crafted at the Vastra Atelier.</p>
-
-      <!-- Category Filter Placeholders & Interactive Bars (auto-hidden while catalog is empty) -->
-      <div class="category-bar-section" id="categoryBarSection" style="display:none;">
-        <!-- Occasion Filtering Bar -->
-        <div class="filter-row" id="occasionFilterRow">
-          <span class="filter-label">Occasions:</span>
-          <button class="filter-pill active" onclick="setOccasionFilter('all', this)">All Collections <span class="count" id="countAll"></span></button>
-          <button class="filter-pill" onclick="setOccasionFilter('Wedding', this)">Royal Wedding <span class="count" id="countWedding"></span></button>
-          <button class="filter-pill" onclick="setOccasionFilter('Sangeeth', this)">Sangeeth & Cocktail <span class="count" id="countSangeeth"></span></button>
-          <button class="filter-pill" onclick="setOccasionFilter('Haldi', this)">Haldi & Mehendi <span class="count" id="countHaldi"></span></button>
-          <button class="filter-pill" onclick="setOccasionFilter('Engagement', this)">Engagement <span class="count" id="countEngagement"></span></button>
-          <button class="filter-pill" onclick="setOccasionFilter('House Warming', this)">House Warming <span class="count" id="countHouseWarming"></span></button>
-          <button class="filter-pill" onclick="setOccasionFilter('Baby Shower', this)">Baby Shower <span class="count" id="countBabyShower"></span></button>
-          <button class="filter-pill" onclick="setOccasionFilter('Naming Ceremony', this)">Naming Ceremony <span class="count" id="countNamingCeremony"></span></button>
-          <button class="filter-pill" onclick="setOccasionFilter('Pre-Wedding', this)">Pre-Wedding <span class="count" id="countPreWedding"></span></button>
+  <main>
+    <!-- ================= INTERACTIVE FILTERED COLLECTION SHOWROOM ================= -->
+    <section class="sf-filtered-view" id="filteredSection" hidden aria-live="polite">
+      <div class="sf-container">
+        <div class="sf-filtered-bar">
+          <div>
+            <h2 class="sf-filtered-bar__title" id="filteredTitle">Collection</h2>
+            <p class="sf-filtered-bar__meta" id="filteredMeta">0 ensembles available</p>
+          </div>
+          <div class="sf-filtered-bar__controls">
+            <label for="filteredSort" class="sr-only">Sort products</label>
+            <select id="filteredSort" class="sf-sort-select">
+              <option value="featured">Sort: Featured</option>
+              <option value="price-asc">Price: Low to High</option>
+              <option value="price-desc">Price: High to Low</option>
+              <option value="discount-desc">Discount: High to Low</option>
+            </select>
+            <button type="button" class="sf-btn-outline" id="btnClearFilter" style="min-height:40px; padding:8px 18px;">
+              Back to Storefront
+            </button>
+          </div>
         </div>
+        <div id="filteredGrid" class="sf-grid-4"></div>
+      </div>
+    </section>
 
-        <!-- Garment Category Filtering Bar -->
-        <div class="filter-row" id="categoryFilterRow">
-          <span class="filter-label">Categories:</span>
-          <button class="filter-pill active" onclick="setCategoryFilter('all', this)">All Garments</button>
-          <button class="filter-pill" onclick="setCategoryFilter('Bridal Wear', this)">Bridal Wear</button>
-          <button class="filter-pill" onclick="setCategoryFilter('Groom Couture', this)">Groom Couture</button>
-          <button class="filter-pill" onclick="setCategoryFilter('Couple Coordinates', this)">Couple Coordinates</button>
-          <button class="filter-pill" onclick="setCategoryFilter('Women\'s Occasion Wear', this)">Women's Wear</button>
-          <button class="filter-pill" onclick="setCategoryFilter('Men\'s Couture', this)">Men's Ethnic</button>
-          <button class="filter-pill" onclick="setCategoryFilter('Kids', this)">Kids & Babies</button>
+    <!-- ================= 2. PRIMARY EDITORIAL HERO BANNER ================= -->
+    <section class="sf-hero" aria-labelledby="heroHeading">
+      <img
+        src="/src/assets/images/vastra_hero_festive_1795856807350.jpg"
+        alt="Vastra Festive Editorial — Ivory and antique gold embroidered Chanderi silk suit set in a sunlit Jaipur courtyard"
+        class="sf-hero__media"
+        referrerpolicy="no-referrer"
+      >
+      <div class="sf-hero__scrim" aria-hidden="true"></div>
+      <div class="sf-container">
+        <div class="sf-hero__content">
+          <p class="sf-hero__eyebrow">Tyohar ’26 Heritage Edit</p>
+          <h1 class="sf-hero__title" id="heroHeading">Heirloom <em>Chanderi</em> &amp; Modern Indian Couture</h1>
+          <p class="sf-hero__sub">
+            Handwoven silks, Jaipur gota patti, and sunlit handblock prints tailored for celebratory gatherings and effortless everyday luxury.
+          </p>
+          <div class="sf-hero__actions">
+            <button
+              type="button"
+              class="sf-btn-outline"
+              data-filter-type="collection"
+              data-filter-value="new"
+              data-filter-label="New Arrivals"
+            >
+              EXPLORE NOW <span aria-hidden="true">→</span>
+            </button>
+            <button
+              type="button"
+              class="sf-btn-link"
+              data-filter-type="collection"
+              data-filter-value="festive-sale"
+              data-filter-label="Festive / Tyohar Sale"
+            >
+              Shop Festive Sale
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- Sticky Filter & Search Toolbar (auto-hidden while catalog is empty) -->
-  <div class="filter-toolbar" id="filterToolbar" style="display:none;">
-    <div class="filter-toolbar__inner">
-      <div class="search-wrap">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-          <circle cx="11" cy="11" r="7"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input type="text" id="searchInput" placeholder="Search by garment name, code (e.g. VAS-WED-001), color, or fabric..." oninput="handleSearch()">
-        <button id="searchClear" class="search-clear" onclick="clearSearch()" aria-label="Clear search">✕</button>
-      </div>
-
-      <div class="filter-dropdowns">
-        <!-- Audience Filter Dropdown -->
-        <div class="select-wrap">
-          <select id="genderSelect" onchange="applyFilters()" aria-label="Filter by Recipient">
-            <option value="all">All Roles & Audiences</option>
-            <option value="Bride">Bride & Bridal Wear</option>
-            <option value="Groom">Groom Couture</option>
-            <option value="Couples">Couple Coordinates</option>
-            <option value="Women">Women's Occasion Wear</option>
-            <option value="Men">Men's Ethnic Wear</option>
-            <option value="Kids">Kids (Girls & Boys)</option>
-            <option value="Baby">Baby & Toddler Couture</option>
-          </select>
+    <!-- ================= 3A. CAROUSEL 1: NEW ARRIVALS ================= -->
+    <section class="sf-section" aria-labelledby="titleNewArrivals">
+      <div class="sf-container">
+        <div class="sf-section-head">
+          <div>
+            <p class="sf-section-head__kicker">Fresh from the Atelier</p>
+            <h2 class="sf-section-head__title" id="titleNewArrivals">New Arrivals</h2>
+          </div>
+          <div class="sf-section-head__controls">
+            <button type="button" class="sf-btn-link" data-filter-type="collection" data-filter-value="new" data-filter-label="New Arrivals">VIEW ALL</button>
+            <div class="sf-carousel-arrows">
+              <button type="button" class="sf-arrow-btn" data-carousel-scroll="carouselNew" data-dir="-1" aria-label="Scroll New Arrivals left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <button type="button" class="sf-arrow-btn" data-carousel-scroll="carouselNew" data-dir="1" aria-label="Scroll New Arrivals right">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
+          </div>
         </div>
-
-        <!-- Fabric Filter Dropdown -->
-        <div class="select-wrap">
-          <select id="fabricSelect" onchange="applyFilters()" aria-label="Filter by Fabric">
-            <option value="all">All Fabrics</option>
-            <option value="Silk">Pure Silk & Brocade</option>
-            <option value="Velvet">Silk Velvet</option>
-            <option value="Organza">Mulberry Organza</option>
-            <option value="Tulle">French Tulle</option>
-            <option value="Georgette">Georgette & Chiffon</option>
-            <option value="Zari">Zardozi & Zari</option>
-          </select>
-        </div>
-
-        <!-- Sorting Dropdown -->
-        <div class="select-wrap">
-          <select id="sortSelect" onchange="applyFilters()" aria-label="Sort Garments">
-            <option value="curated">Curated Order</option>
-            <option value="name-asc">Name: A to Z</option>
-            <option value="name-desc">Name: Z to A</option>
-            <option value="code-asc">Product Code</option>
-          </select>
-        </div>
-
-        <span class="results-count" id="resultsCount">Loading designs...</span>
-        <button class="btn-outline" style="padding: 7px 12px; font-size: 0.65rem;" onclick="resetFilters()">Reset</button>
+        <div class="sf-carousel" id="carouselNew"></div>
       </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- Main Product Listing Section -->
-  <main class="catalog-main">
-    <!-- Responsive Product Grid Component -->
-    <div class="product-grid" id="productGrid"></div>
-    
-    <!-- Editorial Empty Showroom State (when 0 garments exist) -->
-    <div id="catalogEmptyState" style="display:none; text-align:center; padding:88px 24px 104px; max-width:640px; margin-inline:auto; border:1px solid var(--line); background:var(--ink-2);">
-      <div style="font-size:0.7rem; letter-spacing:0.28em; text-transform:uppercase; color:var(--champagne); margin-bottom:14px;">Vastra Atelier Showroom</div>
-      <h2 style="font-family:var(--display); font-size:clamp(1.85rem, 3.4vw, 2.5rem); font-weight:400; color:var(--ivory); margin-bottom:14px; text-wrap:balance;">New Collection Arriving Soon</h2>
-      <p style="color:var(--beige); margin-bottom:32px; line-height:1.7; font-size:0.95rem;">
-        Our atelier showroom is being prepared for upcoming bespoke releases. Request a private made-to-measure consultation below, or return shortly as new pieces debut.
-      </p>
-      <div style="display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:14px;">
-        <button type="button" class="btn-primary" onclick="openDirectInquiry()">Bespoke Inquiry</button>
-        <a href="/admin" id="emptyStateAdminBtn" class="btn-outline" style="display:none; text-decoration:none;">Add Items in Atelier Admin</a>
-        <a href="/" style="font-size:0.75rem; letter-spacing:0.16em; text-transform:uppercase; color:var(--beige); padding:10px 14px; text-decoration:underline; text-underline-offset:4px;">Return to Atelier Home</a>
+    <!-- ================= 3B. CAROUSEL 2: BESTSELLERS (TOP 100) ================= -->
+    <section class="sf-section sf-section--ivory" aria-labelledby="titleBestsellers">
+      <div class="sf-container">
+        <div class="sf-section-head">
+          <div>
+            <p class="sf-section-head__kicker">Most Loved by Patrons</p>
+            <h2 class="sf-section-head__title" id="titleBestsellers">Bestsellers (Top 100)</h2>
+          </div>
+          <div class="sf-section-head__controls">
+            <button type="button" class="sf-btn-link" data-filter-type="collection" data-filter-value="bestseller" data-filter-label="Bestsellers (Top 100)">VIEW ALL</button>
+            <div class="sf-carousel-arrows">
+              <button type="button" class="sf-arrow-btn" data-carousel-scroll="carouselBestsellers" data-dir="-1" aria-label="Scroll Bestsellers left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <button type="button" class="sf-arrow-btn" data-carousel-scroll="carouselBestsellers" data-dir="1" aria-label="Scroll Bestsellers right">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="sf-carousel" id="carouselBestsellers"></div>
       </div>
-    </div>
+    </section>
 
-    <!-- Filter-Mismatch State Placeholder (when garments exist but filters return 0) -->
-    <div id="noResults" style="display:none; text-align:center; padding:96px 20px; max-width:600px; margin-inline:auto;">
-      <div style="font-size:0.7rem; letter-spacing:0.28em; text-transform:uppercase; color:var(--champagne); margin-bottom:12px;">Filter Results</div>
-      <h3 style="font-family:var(--display); font-size:1.8rem; margin-bottom:12px; color:var(--ivory);">No Garments Matched</h3>
-      <p style="color:var(--beige); margin-bottom:28px; line-height:1.6;">No bespoke designs currently match your active combination of filters and keywords. Try adjusting your search query, or reset the filters to view the full showroom.</p>
-      <button class="btn-primary" onclick="resetFilters()">Reset All Filters</button>
-    </div>
+    <!-- ================= 3C. CAROUSEL 3: READY TO SHIP ================= -->
+    <section class="sf-section" aria-labelledby="titleReadyToShip">
+      <div class="sf-container">
+        <div class="sf-section-head">
+          <div>
+            <p class="sf-section-head__kicker">Dispatches in 24–48 Hours</p>
+            <h2 class="sf-section-head__title" id="titleReadyToShip">Ready to Ship</h2>
+          </div>
+          <div class="sf-section-head__controls">
+            <button type="button" class="sf-btn-link" data-filter-type="collection" data-filter-value="ready-to-ship" data-filter-label="Ready to Ship">VIEW ALL</button>
+            <div class="sf-carousel-arrows">
+              <button type="button" class="sf-arrow-btn" data-carousel-scroll="carouselReadyToShip" data-dir="-1" aria-label="Scroll Ready to Ship left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <button type="button" class="sf-arrow-btn" data-carousel-scroll="carouselReadyToShip" data-dir="1" aria-label="Scroll Ready to Ship right">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="sf-carousel" id="carouselReadyToShip"></div>
+      </div>
+    </section>
+
+    <!-- ================= 2B. SECONDARY PROMOTIONAL BANNER (EXPRESS DELIVERY) ================= -->
+    <section class="sf-promo-banner" aria-labelledby="expressBannerTitle">
+      <img
+        src="/src/assets/images/vastra_banner_express_1795856809428.jpg"
+        alt="Vastra Ready to Ship — Express Delivery packaged Chanderi silk and terracotta handblock kurta sets"
+        class="sf-promo-banner__media"
+        loading="lazy"
+        referrerpolicy="no-referrer"
+      >
+      <div class="sf-promo-banner__scrim" aria-hidden="true"></div>
+      <div class="sf-container">
+        <div class="sf-promo-banner__content">
+          <p class="sf-promo-banner__eyebrow">Ready to Ship · Express Delivery</p>
+          <h2 class="sf-promo-banner__title" id="expressBannerTitle">Last-Minute Celebration? Dispatched Within 48 Hours.</h2>
+          <p class="sf-promo-banner__sub">
+            Curated festive suit sets, handblock co-ords, mojaris, and Kundan polki heirlooms packed in our signature ivory ribbon boxes for priority doorstep delivery.
+          </p>
+          <button
+            type="button"
+            class="sf-btn-outline sf-btn-outline--light"
+            data-filter-type="collection"
+            data-filter-value="ready-to-ship"
+            data-filter-label="Ready to Ship · Express Delivery"
+          >
+            SHOP EXPRESS EDIT <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 3D. CAROUSEL 4: FESTIVE / TYOHAR SALE ================= -->
+    <section class="sf-section" aria-labelledby="titleFestiveSale">
+      <div class="sf-container">
+        <div class="sf-section-head">
+          <div>
+            <p class="sf-section-head__kicker sf-section-head__kicker--sale">Limited-Time Archive Pricing · Up to 60% Off</p>
+            <h2 class="sf-section-head__title" id="titleFestiveSale">Festive / Tyohar Sale</h2>
+          </div>
+          <div class="sf-section-head__controls">
+            <button type="button" class="sf-btn-link" data-filter-type="collection" data-filter-value="festive-sale" data-filter-label="Festive / Tyohar Sale">VIEW ALL</button>
+            <div class="sf-carousel-arrows">
+              <button type="button" class="sf-arrow-btn" data-carousel-scroll="carouselFestiveSale" data-dir="-1" aria-label="Scroll Festive Sale left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <button type="button" class="sf-arrow-btn" data-carousel-scroll="carouselFestiveSale" data-dir="1" aria-label="Scroll Festive Sale right">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="sf-carousel" id="carouselFestiveSale"></div>
+      </div>
+    </section>
+
+    <!-- ================= 3E. CAROUSEL 5: MEN'S FESTIVE EDIT ================= -->
+    <section class="sf-section sf-section--ivory" aria-labelledby="titleMensFestive">
+      <div class="sf-container">
+        <div class="sf-section-head">
+          <div>
+            <p class="sf-section-head__kicker">Regal Tailoring &amp; Handloom</p>
+            <h2 class="sf-section-head__title" id="titleMensFestive">Men’s Festive Edit</h2>
+          </div>
+          <div class="sf-section-head__controls">
+            <button type="button" class="sf-btn-link" data-filter-type="collection" data-filter-value="mens-festive" data-filter-label="Men’s Festive Edit">VIEW ALL</button>
+            <div class="sf-carousel-arrows">
+              <button type="button" class="sf-arrow-btn" data-carousel-scroll="carouselMensFestive" data-dir="-1" aria-label="Scroll Men's Festive Edit left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <button type="button" class="sf-arrow-btn" data-carousel-scroll="carouselMensFestive" data-dir="1" aria-label="Scroll Men's Festive Edit right">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18l6-6-6-6"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="sf-carousel" id="carouselMensFestive"></div>
+      </div>
+    </section>
+
+    <!-- ================= 5A. SHOP BY CATEGORY (SILHOUETTE GRID) ================= -->
+    <section class="sf-section" aria-labelledby="titleShopBySilhouette">
+      <div class="sf-container">
+        <div class="sf-section-head">
+          <div>
+            <p class="sf-section-head__kicker">Curated Silhouettes</p>
+            <h2 class="sf-section-head__title" id="titleShopBySilhouette">Shop By Category</h2>
+          </div>
+        </div>
+        <div class="sf-silhouette-grid" id="silhouetteGrid"></div>
+      </div>
+    </section>
+
+    <!-- ================= 5B. SHOP BY CRAFT & TECHNIQUE GRID ================= -->
+    <section class="sf-section sf-section--ivory" aria-labelledby="titleShopByCraft">
+      <div class="sf-container">
+        <div class="sf-section-head">
+          <div>
+            <p class="sf-section-head__kicker">Living Indian Artisanship</p>
+            <h2 class="sf-section-head__title" id="titleShopByCraft">Shop By Craft</h2>
+          </div>
+        </div>
+        <div class="sf-craft-grid" id="craftGrid"></div>
+      </div>
+    </section>
+
+    <!-- ================= 5C. TREND SPOTLIGHTS: GEN-Z FITS & CELEB CLOSET ================= -->
+    <section class="sf-section" aria-labelledby="titleTrendSpotlights">
+      <div class="sf-container">
+        <div class="sf-section-head">
+          <div>
+            <p class="sf-section-head__kicker">Editorial Spotlights</p>
+            <h2 class="sf-section-head__title" id="titleTrendSpotlights">The Style Edit</h2>
+          </div>
+        </div>
+        <div class="sf-trends-grid">
+          <button
+            type="button"
+            class="trend-card"
+            data-filter-type="trend"
+            data-filter-value="Gen-Z Fits"
+            data-filter-label="Gen-Z Fits"
+          >
+            <img
+              src="/src/assets/images/vastra_trend_genz_1795856809376.jpg"
+              alt="Gen-Z Fits — Contemporary ivory and terracotta handblock Indo-western co-ord set"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+            >
+            <div class="trend-card__scrim" aria-hidden="true"></div>
+            <div class="trend-card__body">
+              <div class="trend-card__kicker">Contemporary Heritage</div>
+              <h3 class="trend-card__title">Gen-Z Fits</h3>
+              <p class="trend-card__desc">Effortless handblock co-ord sets, cropped embroidered waistcoats, and breezy mulmul silhouettes styled for modern day-to-night dressing.</p>
+              <span class="trend-card__cta">Explore Gen-Z Fits <span aria-hidden="true">→</span></span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            class="trend-card"
+            data-filter-type="trend"
+            data-filter-value="Celeb Closet"
+            data-filter-label="Celeb Closet"
+          >
+            <img
+              src="/src/assets/images/vastra_trend_celeb_1795856811763.jpg"
+              alt="Celeb Closet — Luminous champagne tissue organza saree with antique gold gota patti"
+              loading="lazy"
+              referrerpolicy="no-referrer"
+            >
+            <div class="trend-card__scrim" aria-hidden="true"></div>
+            <div class="trend-card__body">
+              <div class="trend-card__kicker">Red-Carpet Favorites</div>
+              <h3 class="trend-card__title">Celeb Closet</h3>
+              <p class="trend-card__desc">Luminous tissue organza sarees, handpainted anarkalis, and heirloom zardozi couture chosen for spotlight celebrations.</p>
+              <span class="trend-card__cta">Shop Celeb Closet <span aria-hidden="true">→</span></span>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 6A. CUSTOMER REVIEWS CAROUSEL ================= -->
+    <section class="sf-section sf-section--ivory" aria-labelledby="titleReviews">
+      <div class="sf-container">
+        <div class="sf-section-head">
+          <div>
+            <p class="sf-section-head__kicker">4.9 / 5 Average Rating Across Verified Patrons</p>
+            <h2 class="sf-section-head__title" id="titleReviews">Voices of Vastra</h2>
+          </div>
+          <div class="sf-carousel-arrows">
+            <button type="button" class="sf-arrow-btn" data-carousel-scroll="reviewsTrack" data-dir="-1" aria-label="Scroll reviews left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button type="button" class="sf-arrow-btn" data-carousel-scroll="reviewsTrack" data-dir="1" aria-label="Scroll reviews right">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="sf-reviews-track" id="reviewsTrack"></div>
+      </div>
+    </section>
   </main>
 
-  <!-- Product Detail Modal -->
-  <dialog id="productModal">
-    <div class="modal-box" id="modalBox">
-      <button class="modal-close" onclick="closeProductModal()" aria-label="Close">✕</button>
-      <div class="modal-gallery">
-        <img id="modalImg" class="modal-gallery__main" src="" alt="Product Detail" referrerpolicy="no-referrer">
-        <div id="modalPageBar" style="padding:10px 14px; background:var(--ink-3); display:none; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.7rem; color:var(--beige);" id="modalPageRef">Atelier Edition</span>
-          <a id="modalFullPageLink" href="#" target="_blank" rel="noopener noreferrer" style="font-size:0.7rem; color:var(--champagne); text-decoration:underline;">View Full Image →</a>
+  <!-- ================= 6B. STRUCTURED SEO & QUICK-FILTER DISCOVERY FOOTER ================= -->
+  <footer class="sf-footer">
+    <div class="sf-container">
+      <div class="sf-directory" aria-label="Quick-Filter Storefront Directory">
+        <div class="sf-dir-row">
+          <div class="sf-dir-row__label">Shop by Color</div>
+          <div class="sf-dir-row__links">
+            <button type="button" class="sf-dir-link" data-filter-type="color" data-filter-value="Ivory" data-filter-label="Ivory Edit">Ivory</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="color" data-filter-value="Terracotta" data-filter-label="Terracotta Edit">Terracotta</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="color" data-filter-value="Champagne Gold" data-filter-label="Champagne Gold Edit">Champagne Gold</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="color" data-filter-value="Emerald" data-filter-label="Emerald Edit">Emerald</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="color" data-filter-value="Rose Blush" data-filter-label="Rose Blush Edit">Rose Blush</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="color" data-filter-value="Marigold" data-filter-label="Marigold Edit">Marigold</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="color" data-filter-value="Indigo" data-filter-label="Indigo Edit">Indigo</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="color" data-filter-value="Obsidian" data-filter-label="Obsidian Edit">Obsidian</button>
+          </div>
+        </div>
+
+        <div class="sf-dir-row">
+          <div class="sf-dir-row__label">Shop by Fabric</div>
+          <div class="sf-dir-row__links">
+            <button type="button" class="sf-dir-link" data-filter-type="fabric" data-filter-value="Chanderi" data-filter-label="Chanderi Collection">Chanderi</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="fabric" data-filter-value="Silk" data-filter-label="Pure Silk Collection">Silk</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="fabric" data-filter-value="Cotton" data-filter-label="Handloom Cotton">Cotton</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="fabric" data-filter-value="Organza" data-filter-label="Silk Organza">Organza</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="fabric" data-filter-value="Mulmul" data-filter-label="Featherlight Mulmul">Mulmul</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="fabric" data-filter-value="Raw Silk" data-filter-label="Heirloom Raw Silk">Raw Silk</button>
+          </div>
+        </div>
+
+        <div class="sf-dir-row">
+          <div class="sf-dir-row__label">Shop by Occasion</div>
+          <div class="sf-dir-row__links">
+            <button type="button" class="sf-dir-link" data-filter-type="occasion" data-filter-value="Wedding" data-filter-label="Wedding Couture">Wedding</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="occasion" data-filter-value="Festive" data-filter-label="Festive Wear">Festive</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="occasion" data-filter-value="Sangeet" data-filter-label="Sangeet Night">Sangeet</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="occasion" data-filter-value="Haldi" data-filter-label="Haldi Sunshine">Haldi</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="occasion" data-filter-value="Mehendi" data-filter-label="Mehendi Garden">Mehendi</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="occasion" data-filter-value="Cocktail" data-filter-label="Cocktail Evening">Cocktail</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link" data-filter-type="occasion" data-filter-value="Everyday Luxe" data-filter-label="Everyday Luxe">Everyday Luxe</button>
+          </div>
+        </div>
+
+        <div class="sf-dir-row">
+          <div class="sf-dir-row__label">Shop by Price</div>
+          <div class="sf-dir-row__links">
+            <button type="button" class="sf-dir-link tabular" data-filter-type="maxPrice" data-filter-value="2999" data-filter-label="Under ₹2,999">Under ₹2,999</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link tabular" data-filter-type="maxPrice" data-filter-value="5999" data-filter-label="Under ₹5,999">Under ₹5,999</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link tabular" data-filter-type="maxPrice" data-filter-value="9999" data-filter-label="Under ₹9,999">Under ₹9,999</button>
+            <span class="sf-dir-sep" aria-hidden="true">/</span>
+            <button type="button" class="sf-dir-link tabular" data-filter-type="minPrice" data-filter-value="10000" data-filter-label="Luxe Couture (₹10,000+)">Luxe Couture (₹10,000+)</button>
+          </div>
         </div>
       </div>
-      
-      <div class="modal-info">
-        <div>
-          <div class="modal-code" id="modalCode">VAS-CAT-001</div>
-          <h2 class="modal-title" id="modalTitle">Product Title</h2>
-          <div style="display:flex; gap:8px; font-size:0.72rem; color:var(--beige); margin-top:6px;" id="modalTags">
-            <span>Occasion</span> · <span>Category</span>
-          </div>
-        </div>
 
-        <p id="modalDesc" style="color:var(--beige); font-size:0.95rem; line-height:1.6;">Garment description...</p>
-
-        <div class="spec-grid">
-          <div class="spec-item">
-            <span>Fabric & Embellishment</span>
-            <b id="modalFabric">Silk with Zari</b>
-          </div>
-          <div class="spec-item">
-            <span>Palette Hues</span>
-            <b id="modalColors">Custom Palette</b>
-          </div>
-          <div class="spec-item">
-            <span>Fitting & Sizes</span>
-            <b id="modalSizes">Made-to-Measure, Custom</b>
-          </div>
-          <div class="spec-item">
-            <span>Investment</span>
-            <b id="modalPrice" style="font-variant-numeric:tabular-nums;">Price upon request</b>
-          </div>
-          <div class="spec-item">
-            <span>Craftsmanship & Art</span>
-            <b id="modalCraftsmanship">Handcrafted Zardozi & Brocade</b>
-          </div>
-          <div class="spec-item">
-            <span>Bespoke Lead Time</span>
-            <b id="modalLeadTime">4 - 8 weeks</b>
-          </div>
-        </div>
-
-        <div class="modal-provenance" id="modalProvenanceRow" style="display:none;">
-          <span>Collection Edition: </span>
-          <strong id="modalCatalogSource">Vastra Atelier</strong>
-        </div>
-
-        <div class="modal-actions">
-          <button type="button" class="btn-primary" id="modalAddBagBtn" onclick="addCurrentProductToBag()">Add to Bag</button>
-          <button type="button" class="btn-outline" onclick="openProductInquiryForm()">Submit Inquiry</button>
-          <a id="modalWhatsAppBtn" class="btn-wa" href="#" target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 24 24"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.19 8.19 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.23 8.23zm4.52-6.17c-.25-.12-1.47-.72-1.7-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.79.97-.14.17-.29.19-.54.07-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.15.17-.25.25-.42.08-.17.04-.31-.02-.44-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43h-.47c-.17 0-.44.06-.67.31-.23.25-.88.86-.88 2.1 0 1.24.9 2.43 1.03 2.6.12.17 1.77 2.7 4.29 3.79.6.26 1.07.41 1.43.53.6.19 1.15.16 1.58.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.08.15-1.18-.07-.1-.23-.16-.48-.29z"/></svg>
-            WhatsApp
-          </a>
+      <div class="sf-footer-bottom">
+        <a href="/" class="sf-footer-brand">VASTRA</a>
+        <div class="sf-footer-legal" id="catalogFooterLinks">
+          <a href="/">Maison Home</a>
+          <a href="/profile">My Profile &amp; Orders</a>
+          <a href="https://wa.me/919440209898?text=Hello%20Vastra%2C%20I%20would%20like%20styling%20assistance." target="_blank" rel="noopener noreferrer">WhatsApp Concierge</a>
+          <span>© 2026 Vastra Luxury Fashion</span>
         </div>
       </div>
-    </div>
-  </dialog>
-
-  <!-- Inquiry Modal Form -->
-  <dialog id="inquiryModal">
-    <div class="inquiry-modal">
-      <button class="modal-close" onclick="closeInquiryModal()" aria-label="Close">✕</button>
-      <div style="font-size:0.68rem; letter-spacing:0.25em; text-transform:uppercase; color:var(--champagne);">Bespoke Order Inquiry</div>
-      <h2 style="font-family:var(--display); font-size:1.8rem; margin-top:4px; margin-bottom:6px;" id="inquiryItemTitle">Custom Garment Inquiry</h2>
-      <p style="font-size:0.88rem; color:var(--beige);" id="inquiryItemCode">Code: VAS-GEN</p>
-
-      <form class="inquiry-form" id="inquiryForm" onsubmit="submitInquiry(event)">
-        <input type="hidden" id="inqProductId">
-        <input type="hidden" id="inqProductName">
-        <input type="hidden" id="inqProductCode">
-
-        <div class="form-group">
-          <label for="inqName">Your Full Name *</label>
-          <input type="text" id="inqName" required placeholder="e.g. Priyadarshini Reddy">
-        </div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="form-group">
-            <label for="inqContact">Contact / WhatsApp *</label>
-            <input type="tel" id="inqContact" required placeholder="+91 98765 43210">
-          </div>
-          <div class="form-group">
-            <label for="inqEmail">Email Address</label>
-            <input type="email" id="inqEmail" placeholder="name@example.com">
-          </div>
-        </div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div class="form-group">
-            <label for="inqSize">Preferred Size / Fit</label>
-            <select id="inqSize">
-              <option value="Made-to-Measure">Bespoke Made-to-Measure</option>
-              <option value="Custom Fit">Custom Fit</option>
-              <option value="XS">XS (Extra Small)</option>
-              <option value="S">S (Small)</option>
-              <option value="M">M (Medium)</option>
-              <option value="L">L (Large)</option>
-              <option value="XL">XL (Extra Large)</option>
-              <option value="XXL">XXL</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="inqColor">Color Preference</label>
-            <input type="text" id="inqColor" placeholder="As shown or custom palette">
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="inqMessage">Event Date & Special Requirements</label>
-          <textarea id="inqMessage" rows="3" placeholder="Tell us your wedding or event date, embroidery customizations, or timeline requirements..."></textarea>
-        </div>
-
-        <p id="inquiryStatus" style="font-size:0.8rem; min-height:1.2em;"></p>
-
-        <button type="submit" class="btn-primary" style="width:100%; padding:14px;">Send Inquiry to Atelier</button>
-      </form>
-    </div>
-  </dialog>
-
-
-
-  <!-- Footer -->
-  <footer class="footer">
-    <div>
-      <span style="font-family:var(--display); font-size:1.1rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--ivory);">Vastra</span>
-      <p style="margin-top:4px;">© 2026 Vastra. Bespoke Luxury Fashion Brand. All rights reserved.</p>
-    </div>
-    <div id="catalogFooterLinks" style="display:flex; gap:24px;">
-      <a href="/">Home</a>
-      <a href="#showcase">Clothing Catalog</a>
     </div>
   </footer>
 
-  <!-- Interactive Logic & Data Hydration -->
-  <script>
-    let allProducts = [];
-    let allCatalogs = [];
-    let allCategories = [];
-    let currentProduct = null;
-    let selectedOccasion = 'all';
-    let selectedCategory = 'all';
+  <!-- Slide-Over Wishlist Drawer -->
+  <div class="wl-backdrop" id="wishlistBackdrop" aria-hidden="true"></div>
+  <aside class="wl-drawer" id="wishlistDrawer" role="dialog" aria-modal="true" aria-labelledby="wishlistDrawerTitle" aria-hidden="true">
+    <div class="wl-drawer__head">
+      <div class="wl-drawer__heading">
+        <h2 class="wl-drawer__title" id="wishlistDrawerTitle">Wishlist</h2>
+        <span class="wl-drawer__count tabular" id="wishlistDrawerCount">(0)</span>
+      </div>
+      <button type="button" class="wl-close-btn" id="closeWishlistBtn" aria-label="Close Wishlist">
+        <svg viewBox="0 0 14 14" width="14" height="14" stroke="currentColor" stroke-width="1.4"><path d="M1 1l12 12M13 1L1 13"/></svg>
+      </button>
+    </div>
 
-    // Fine cursor tracking
-    const fine = matchMedia("(hover:hover) and (pointer:fine)").matches;
-    if (fine) {
-      document.documentElement.classList.add("has-cur");
-      const ring = document.querySelector(".cur");
-      const dot = document.querySelector(".cur-dot");
-      let mx = 0, my = 0, rx = 0, ry = 0, seen = false;
-      window.addEventListener("mousemove", (e) => {
-        mx = e.clientX; my = e.clientY;
-        if (!seen) { seen = true; rx = mx; ry = my; ring.classList.add("on"); dot.classList.add("on"); }
-        dot.style.transform = `translate3d(${mx}px,${my}px,0)`;
-        const t = e.target.closest("a, button, input, select");
-        ring.classList.toggle("is-link", !!t);
-      }, { passive: true });
-      (function loop() {
-        rx += (mx - rx) * 0.16; ry += (my - ry) * 0.16;
-        ring.style.transform = `translate3d(${rx.toFixed(1)}px,${ry.toFixed(1)}px,0)`;
-        requestAnimationFrame(loop);
-      })();
-    }
+    <div class="wl-drawer__body" id="wishlistItemsList"></div>
 
-    function escapeHtml(val) {
-      return String(val ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
+    <div class="wl-drawer__foot" id="wishlistFooter" hidden>
+      <button type="button" class="sf-btn-gold" id="wishlistAddAllBtn" style="width:100%;">
+        Move All to Bag
+      </button>
+      <button type="button" class="sf-btn-outline" id="wishlistViewGridBtn" style="width:100%; min-height:42px;">
+        View Saved in Storefront Grid
+      </button>
+      <button type="button" class="wl-clear-link" id="wishlistClearBtn">
+        Clear Wishlist
+      </button>
+    </div>
+  </aside>
 
-    function safeImageUrl(url) {
-      if (!url || typeof url !== 'string') return '';
-      const trimmed = url.trim();
-      if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return trimmed;
-      try {
-        const parsed = new URL(trimmed);
-        if (parsed.protocol === 'https:' || parsed.protocol === 'http:') return parsed.href;
-      } catch {}
-      return '';
-    }
+  <!-- Product Quick-View Modal -->
+  <dialog id="qvDialog" class="qv-dialog" aria-label="Product Quick View">
+    <div id="qvBody"></div>
+  </dialog>
 
-    function formatDisplayPrice(price) {
-      if (typeof price === 'number' && !isNaN(price) && price > 0) {
-        return '₹' + price.toLocaleString('en-IN');
-      }
-      if (typeof price === 'string' && /^\d+(\.\d+)?$/.test(price.trim())) {
-        return '₹' + Number(price.trim()).toLocaleString('en-IN');
-      }
-      return price || 'Price upon request';
-    }
+  <!-- Subtle Confirmation Toast -->
+  <div class="sf-toast" id="sfToast" role="status" aria-live="polite"></div>
 
-    function syncEmptyStateAdminAction() {
-      const adminBtn = document.getElementById('emptyStateAdminBtn');
-      if (!adminBtn) return;
-      const isCurator = !!(window.VastraAuth && typeof window.VastraAuth.isChiefCurator === 'function' && window.VastraAuth.isChiefCurator());
-      adminBtn.style.display = isCurator ? 'inline-flex' : 'none';
-    }
-
-    async function loadCatalogData() {
-      try {
-        const [prodRes, categoriesRes] = await Promise.all([
-          fetch('/api/catalog/products'),
-          fetch('/api/catalog/categories')
-        ]);
-        const prodData = await prodRes.json();
-        const categoriesData = await categoriesRes.json();
-
-        if (categoriesData.success) {
-          allCategories = categoriesData.categories || [];
-        }
-
-        if (prodData.success) {
-          allProducts = prodData.products || [];
-          syncCatalogChrome();
-          updateCategoryCounts();
-          applyFilters();
-        }
-      } catch (err) {
-        console.error('Failed to load catalog data:', err);
-        allProducts = [];
-        syncCatalogChrome();
-        renderProducts([]);
-      }
-    }
-
-    function syncCatalogChrome() {
-      const hasProducts = allProducts.length > 0;
-      const catBar = document.getElementById('categoryBarSection');
-      const filterBar = document.getElementById('filterToolbar');
-      const emptyState = document.getElementById('catalogEmptyState');
-
-      if (catBar) catBar.style.display = hasProducts ? 'block' : 'none';
-      if (filterBar) filterBar.style.display = hasProducts ? 'block' : 'none';
-      if (emptyState) emptyState.style.display = hasProducts ? 'none' : 'block';
-      syncEmptyStateAdminAction();
-    }
-
-    function updateCategoryCounts() {
-      const occasionCounts = {
-        Wedding: 0, Sangeeth: 0, Haldi: 0, Engagement: 0, 'House Warming': 0, 'Baby Shower': 0, 'Naming Ceremony': 0, 'Pre-Wedding': 0
-      };
-      allProducts.forEach(p => {
-        if (occasionCounts[p.occasion] !== undefined) occasionCounts[p.occasion]++;
-      });
-
-      const setBadge = (id, count) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = `(${count})`;
-      };
-
-      setBadge('countAll', allProducts.length);
-      setBadge('countWedding', occasionCounts.Wedding || 0);
-      setBadge('countSangeeth', occasionCounts.Sangeeth || 0);
-      setBadge('countHaldi', occasionCounts.Haldi || 0);
-      setBadge('countEngagement', occasionCounts.Engagement || 0);
-      setBadge('countHouseWarming', occasionCounts['House Warming'] || 0);
-      setBadge('countBabyShower', occasionCounts['Baby Shower'] || 0);
-      setBadge('countNamingCeremony', occasionCounts['Naming Ceremony'] || 0);
-      setBadge('countPreWedding', occasionCounts['Pre-Wedding'] || 0);
-    }
-
-    function renderProducts(products) {
-      const grid = document.getElementById('productGrid');
-      const noResults = document.getElementById('noResults');
-      const emptyState = document.getElementById('catalogEmptyState');
-      const countEl = document.getElementById('resultsCount');
-
-      if (allProducts.length === 0) {
-        grid.innerHTML = '';
-        if (noResults) noResults.style.display = 'none';
-        if (emptyState) emptyState.style.display = 'block';
-        if (countEl) countEl.textContent = '0 designs';
-        syncEmptyStateAdminAction();
-        return;
-      }
-
-      if (emptyState) emptyState.style.display = 'none';
-      if (countEl) countEl.textContent = `Showing ${products.length} ${products.length === 1 ? 'design' : 'designs'}`;
-
-      if (products.length === 0) {
-        grid.innerHTML = '';
-        if (noResults) noResults.style.display = 'block';
-        return;
-      }
-
-      if (noResults) noResults.style.display = 'none';
-      grid.innerHTML = products.map(p => {
-        const safeImg = safeImageUrl(p.image);
-        const safeId = escapeHtml(p.id);
-        const safeCode = escapeHtml(p.code || 'VAS-CAT');
-        const safeName = escapeHtml(p.name || 'Untitled Garment');
-        const safeOccasion = escapeHtml(p.occasion || 'Atelier');
-        const safeCategory = escapeHtml(p.category || 'Bespoke Couture');
-        const safeFabric = escapeHtml(p.fabric || p.description || 'Bespoke made-to-measure atelier craftsmanship');
-        const priceLabel = escapeHtml(formatDisplayPrice(p.price));
-
-        return `
-        <article class="card">
-          <div class="card__media">
-            ${safeImg
-              ? `<img class="card__img" src="${escapeHtml(safeImg)}" alt="${safeName}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                 <div style="display:none; width:100%; height:100%; align-items:center; justify-content:center; flex-direction:column; gap:8px; background:linear-gradient(145deg, #1b1814, #11100e); color:var(--champagne); font-family:var(--display); letter-spacing:0.18em; font-size:1.1rem;"><span>VASTRA</span><small style="font-family:var(--sans); font-size:0.65rem; letter-spacing:0.2em; color:var(--beige);">${safeCode}</small></div>`
-              : `<div style="display:flex; width:100%; height:100%; align-items:center; justify-content:center; flex-direction:column; gap:8px; background:linear-gradient(145deg, #1b1814, #11100e); color:var(--champagne); font-family:var(--display); letter-spacing:0.18em; font-size:1.1rem;"><span>VASTRA</span><small style="font-family:var(--sans); font-size:0.65rem; letter-spacing:0.2em; color:var(--beige);">${safeCode}</small></div>`
-            }
-            <span class="card__code-badge">${safeCode}</span>
-          </div>
-          <div class="card__body">
-            <div>
-              <div class="card__meta">
-                <span>${safeOccasion}</span>
-                <span aria-hidden="true">·</span>
-                <span>${safeCategory}</span>
-              </div>
-              <h3 class="card__title" style="margin-top:6px;">${safeName}</h3>
-            </div>
-            
-            <p class="card__fabric">${safeFabric}</p>
-            
-            <div>
-              <div class="card__price-row" style="margin-bottom:12px;">
-                <span class="card__price" style="font-variant-numeric:tabular-nums;">${priceLabel}</span>
-                <span style="font-size:0.68rem; color:var(--beige);">Bespoke</span>
-              </div>
-              <div class="card__actions">
-                <button type="button" onclick="openProductModal('${safeId}')">Details</button>
-                <button type="button" class="action-inquire" onclick="addProductToBag('${safeId}')">Add to Bag</button>
-              </div>
-            </div>
-          </div>
-        </article>
-      `;
-      }).join('');
-    }
-
-    function addProductToBag(id) {
-      const product = allProducts.find(p => p.id === id || p.code === id);
-      if (!product || !window.VastraCart) return;
-      const defaultSize = (Array.isArray(product.sizes) && product.sizes[0]) || 'Made-to-Measure';
-      window.VastraCart.add(product, defaultSize, 1);
-      const openBtn = document.getElementById('openCartBtn');
-      if (openBtn) openBtn.click();
-    }
-
-    function addCurrentProductToBag() {
-      if (!currentProduct) return;
-      closeProductModal();
-      addProductToBag(currentProduct.id);
-    }
-
-    function setOccasionFilter(occasion, btn) {
-      selectedOccasion = occasion;
-      document.querySelectorAll('#occasionFilterRow .filter-pill').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-      applyFilters();
-    }
-
-    function setCategoryFilter(category, btn) {
-      selectedCategory = category;
-      document.querySelectorAll('#categoryFilterRow .filter-pill').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-      applyFilters();
-    }
-
-    function handleSearch() {
-      const clearBtn = document.getElementById('searchClear');
-      const val = document.getElementById('searchInput').value;
-      clearBtn.classList.toggle('show', val.length > 0);
-      applyFilters();
-    }
-
-    function clearSearch() {
-      const input = document.getElementById('searchInput');
-      input.value = '';
-      document.getElementById('searchClear').classList.remove('show');
-      applyFilters();
-      input.focus();
-    }
-
-    function applyFilters() {
-      const query = (document.getElementById('searchInput')?.value || '').toLowerCase().trim();
-      const gender = document.getElementById('genderSelect')?.value || 'all';
-      const fabric = document.getElementById('fabricSelect')?.value || 'all';
-      const sort = document.getElementById('sortSelect')?.value || 'curated';
-
-      let filtered = allProducts.filter(p => p.published !== false);
-
-      if (selectedOccasion !== 'all') {
-        filtered = filtered.filter(p => (p.occasion || '').toLowerCase() === selectedOccasion.toLowerCase());
-      }
-
-      if (selectedCategory !== 'all') {
-        if (selectedCategory === 'Kids') {
-          filtered = filtered.filter(p => (p.category || '').toLowerCase().includes('kids') || (p.category || '').toLowerCase().includes('baby'));
-        } else {
-          filtered = filtered.filter(p => (p.category || '').toLowerCase() === selectedCategory.toLowerCase());
-        }
-      }
-
-      if (gender !== 'all') {
-        filtered = filtered.filter(p => 
-          p.gender?.toLowerCase() === gender.toLowerCase() ||
-          p.category?.toLowerCase().includes(gender.toLowerCase())
-        );
-      }
-
-      if (fabric !== 'all') {
-        filtered = filtered.filter(p => p.fabric && p.fabric.toLowerCase().includes(fabric.toLowerCase()));
-      }
-
-      if (query) {
-        filtered = filtered.filter(p =>
-          (p.name || '').toLowerCase().includes(query) ||
-          (p.code || '').toLowerCase().includes(query) ||
-          (p.occasion || '').toLowerCase().includes(query) ||
-          (p.category || '').toLowerCase().includes(query) ||
-          (p.fabric && p.fabric.toLowerCase().includes(query)) ||
-          (p.colors && p.colors.some(c => c.toLowerCase().includes(query)))
-        );
-      }
-
-      if (sort === 'name-asc') {
-        filtered.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-      } else if (sort === 'name-desc') {
-        filtered.sort((a, b) => (b.name || '').localeCompare(a.name || ''));
-      } else if (sort === 'code-asc') {
-        filtered.sort((a, b) => (a.code || '').localeCompare(b.code || ''));
-      }
-
-      renderProducts(filtered);
-    }
-
-    function resetFilters() {
-      document.getElementById('searchInput').value = '';
-      document.getElementById('searchClear').classList.remove('show');
-      document.getElementById('genderSelect').value = 'all';
-      document.getElementById('fabricSelect').value = 'all';
-      document.getElementById('sortSelect').value = 'curated';
-      setOccasionFilter('all', document.querySelector('#occasionFilterRow .filter-pill'));
-      setCategoryFilter('all', document.querySelector('#categoryFilterRow .filter-pill'));
-    }
-
-    /* Product Modal Handlers */
-    function openProductModal(id) {
-      const product = allProducts.find(p => p.id === id || p.code === id);
-      if (!product) return;
-
-      currentProduct = product;
-      const safeImg = safeImageUrl(product.image);
-      const modalImg = document.getElementById('modalImg');
-      modalImg.src = safeImg || '';
-      modalImg.style.display = safeImg ? 'block' : 'none';
-
-      document.getElementById('modalCode').textContent = product.code || 'VAS-CAT';
-      document.getElementById('modalTitle').textContent = product.name || 'Bespoke Garment';
-      document.getElementById('modalTags').innerHTML = `<span>${escapeHtml(product.occasion || 'Atelier')}</span> · <span>${escapeHtml(product.category || 'Bespoke Couture')}</span>`;
-      document.getElementById('modalDesc').textContent = product.description || 'Crafted made-to-measure at the Vastra Atelier.';
-      document.getElementById('modalFabric').textContent = product.fabric || 'Pure Artisan Silk & Hand Embroidery';
-      document.getElementById('modalColors').textContent = (product.colors || []).join(', ') || 'Custom Palette';
-      document.getElementById('modalSizes').textContent = (product.sizes || []).join(', ') || 'Made-to-Measure';
-      document.getElementById('modalPrice').textContent = formatDisplayPrice(product.price);
-      
-      // Category craftsmanship and lead time metadata
-      const cat = allCategories.find(c => c.id === product.categoryId || c.name?.toLowerCase() === product.category?.toLowerCase());
-      if (cat && cat.metadata) {
-        document.getElementById('modalCraftsmanship').textContent = cat.metadata.craftsmanship || 'Handcrafted Bespoke Couture';
-        document.getElementById('modalLeadTime').textContent = cat.metadata.bespokeTurnaroundWeeks || '4 to 8 weeks';
-      } else {
-        document.getElementById('modalCraftsmanship').textContent = 'Handcrafted Haute Couture & Heritage Embroidery';
-        document.getElementById('modalLeadTime').textContent = '4 to 8 weeks';
-      }
-
-      const provenanceRow = document.getElementById('modalProvenanceRow');
-      const pageBar = document.getElementById('modalPageBar');
-      if (product.sourceCatalogName || product.sourceCatalog) {
-        if (provenanceRow) provenanceRow.style.display = 'block';
-        document.getElementById('modalCatalogSource').textContent = `${product.sourceCatalogName || product.sourceCatalog}${product.sourcePage ? ` (Page ${product.sourcePage})` : ''}`;
-      } else if (provenanceRow) {
-        provenanceRow.style.display = 'none';
-      }
-
-      if (pageBar) {
-        if (safeImg && product.fullPageImage) {
-          pageBar.style.display = 'flex';
-          document.getElementById('modalPageRef').textContent = product.sourcePage ? `Atelier Reference: Page ${product.sourcePage}` : 'Atelier Edition';
-          document.getElementById('modalFullPageLink').href = safeImageUrl(product.fullPageImage) || safeImg;
-        } else {
-          pageBar.style.display = 'none';
-        }
-      }
-
-      // WhatsApp link creation
-      const waMsg = encodeURIComponent(`Hello Vastra, I am inquiring about the ${product.name} (Product Code: ${product.code}). Could you provide details regarding consultation and tailoring?`);
-      document.getElementById('modalWhatsAppBtn').href = `https://wa.me/919440209898?text=${waMsg}`;
-
-      document.getElementById('productModal').showModal();
-    }
-
-    function closeProductModal() {
-      document.getElementById('productModal').close();
-    }
-
-    function quickInquire(id) {
-      openProductModal(id);
-      openProductInquiryForm();
-    }
-
-    window.addEventListener('vastra-auth-changed', syncEmptyStateAdminAction);
-
-    function openDirectInquiry() {
-      currentProduct = {
-        id: 'vas-general',
-        name: 'General Couture Consultation',
-        code: 'VAS-GEN-INQ'
-      };
-      openProductInquiryForm();
-    }
-
-    function openProductInquiryForm() {
-      if (!currentProduct) return;
-      document.getElementById('inquiryItemTitle').textContent = currentProduct.name;
-      document.getElementById('inquiryItemCode').textContent = `Product Code: ${currentProduct.code}`;
-      document.getElementById('inqProductId').value = currentProduct.id;
-      document.getElementById('inqProductName').value = currentProduct.name;
-      document.getElementById('inqProductCode').value = currentProduct.code;
-      document.getElementById('inquiryStatus').textContent = '';
-      document.getElementById('inquiryModal').showModal();
-    }
-
-    function closeInquiryModal() {
-      document.getElementById('inquiryModal').close();
-    }
-
-    async function submitInquiry(e) {
-      e.preventDefault();
-      const statusEl = document.getElementById('inquiryStatus');
-      statusEl.style.color = 'var(--champagne)';
-      statusEl.textContent = 'Submitting your inquiry to the atelier...';
-
-      const payload = {
-        customerName: document.getElementById('inqName').value,
-        contactNumber: document.getElementById('inqContact').value,
-        email: document.getElementById('inqEmail').value,
-        productId: document.getElementById('inqProductId').value,
-        productName: document.getElementById('inqProductName').value,
-        productCode: document.getElementById('inqProductCode').value,
-        requestedSize: document.getElementById('inqSize').value,
-        requestedColor: document.getElementById('inqColor').value,
-        message: document.getElementById('inqMessage').value
-      };
-
-      try {
-        const res = await fetch('/api/catalog/inquiries', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-
-        if (data.success) {
-          statusEl.style.color = 'var(--success)';
-          statusEl.textContent = `Thank you! Inquiry reference ${data.inquiry.id} confirmed. Our atelier stylist will reach out shortly.`;
-          document.getElementById('inquiryForm').reset();
-          setTimeout(() => { closeInquiryModal(); }, 3500);
-        } else {
-          statusEl.style.color = 'var(--error)';
-          statusEl.textContent = data.error || 'Failed to submit inquiry.';
-        }
-      } catch (err) {
-        statusEl.style.color = 'var(--error)';
-        statusEl.textContent = 'Network error. Please try again.';
-      }
-    }
-
-
-
-    // Initialize on load
-    document.addEventListener('DOMContentLoaded', () => {
-      loadCatalogData();
-
-      // Check if URL specifies a product code or admin
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get('admin') === 'true') {
-        window.location.href = '/admin';
-        return;
-      }
-      const prodCode = urlParams.get('product');
-      if (prodCode) {
-        setTimeout(() => { openProductModal(prodCode); }, 600);
-      }
-    });
-
-    // Close modals on outside click
-    document.querySelectorAll('dialog').forEach(d => {
-      d.addEventListener('click', (e) => {
-        if (e.target === d) d.close();
-      });
-    });
-  </script>
-  <script src="/auth.js"></script>
+  <script src="/vastra-wishlist.js"></script>
   <script src="/vastra-cart.js"></script>
+  <script src="/auth.js"></script>
+  <script src="/storefront.js"></script>
 </body>
 </html>
